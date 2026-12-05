@@ -6,15 +6,59 @@ import { company, sections, catalogs, inquiryTopics } from '../src/content.mjs';
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const e = escape;
 const sitePath = new URL(company.url).pathname;
-const assetUrls = Object.fromEntries(await Promise.all(['style.css', 'catalog.js'].map(async (file) => {
+const logo = 'assets/stolytsia-servis-logo.svg';
+const assetUrls = Object.fromEntries(await Promise.all(['style.css', 'catalog.js', logo].map(async (file) => {
   const revision = createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 12);
   return [file, `${file}?v=${revision}`];
 })));
-const phone = () => `<a class="phone" href="${company.tel}">${company.phone}</a>`;
+const phone = (contact = company) => `<a class="phone" href="${e(contact.tel)}">${e(contact.phone)}</a>`;
+function resolveProductContact(item) {
+  const custom = item.contact;
+  return custom ? {phone:custom.phone, tel:`tel:${custom.number}`, sms:`sms:${custom.number}`} : company;
+}
 const button = (url, label, type = '') => `<a class="button ${type}" href="${e(url)}">${e(label)}</a>`;
-const contact = (topic, item = '') => `contacts/?topic=${encodeURIComponent(topic)}${item ? '&item=' + encodeURIComponent(item) : ''}#inquiry`;
-const brand = `<a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>СТОЛИЦЯ <b>&amp;</b> СЕРВІС<small>БУДІВЕЛЬНІ МАТЕРІАЛИ</small></span></a>`;
-const responsiveWidths = {truck:1200, aggregate:1200, delivery:1200, yard:1200, loader:960};
+function contact(topic, item = '', product = '') {
+  const params = new URLSearchParams({topic});
+  if (item) params.set('item', item);
+  if (product) params.set('product', product);
+  return `contacts/?${params}#inquiry`;
+}
+const productInquiry = (topic, item, fraction) => contact(
+  item.topic || topic, fraction ? `${item.title} (${fraction})` : item.title, item.contact ? item.slug : '',
+);
+const inquiryContacts = Object.fromEntries(catalogs.materials.filter((item) => item.contact)
+  .map((item) => [item.slug, {title:item.title, topic:item.topic, ...resolveProductContact(item)}]));
+const dedicatedContacts = Object.values(inquiryContacts);
+const smsByTopic = new Map(dedicatedContacts.map((contact) => [contact.topic,contact.sms]));
+const orderingContacts = [
+  {title:'Матеріали та послуги', description:'Пісок, щебінь, керамзит, доставка та інші послуги.', industrialIcon:'assets/icons/tabler/package.svg', destination:company},
+  {title:inquiryTopics.concrete, description:'Консультація, розрахунок вартості та замовлення бетону.', industrialIcon:'assets/icons/openclipart/cement-truck.svg', destination:dedicatedContacts.find(({topic}) => topic === 'concrete')},
+];
+const interfaceIcons = Object.fromEntries(await Promise.all(['phone','message-circle','chevron-down','copy','package'].map(async (name) => {
+  const svg = await readFile(`assets/icons/tabler/${name}.svg`, 'utf8');
+  return [name, svg.slice(svg.indexOf('<svg')).trim().replace('<svg', '<svg class="interface-icon" aria-hidden="true" focusable="false"')];
+})));
+const interfaceIcon = (name) => interfaceIcons[name];
+function orderCard({title,description,destination,industrialIcon}) {
+  return `<article class="order-card">
+${industrialIcon ? `  <img class="industrial-icon" src="${e(industrialIcon)}" width="32" height="32" alt="" aria-hidden="true">` : ''}
+  <h2>${e(title)}</h2><p>${e(description)}</p>
+  ${phone(destination)}
+  <div class="actions order-actions">
+    <a class="button accent" href="${e(destination.tel)}">${interfaceIcon('phone')}Зателефонувати</a>
+    <a class="button line" href="${e(destination.sms)}">${interfaceIcon('message-circle')}Написати SMS</a>
+  </div>
+</article>`;
+}
+const orderingSteps = [
+  ['Оберіть матеріал','Визначте, що вам потрібно.'],
+  ['Зв’яжіться з нами','Зателефонуйте або напишіть SMS.'],
+  ['Узгодьте замовлення','Домовтеся про ціну, кількість та отримання.'],
+];
+
+const brand = (size) => `<a class="brand" href="./"><img class="brand-logo" src="${logo}" alt="" width="${size}" height="${size}"><span>СТОЛИЦЯ <b>&amp;</b> СЕРВІС<small>БУДІВЕЛЬНІ МАТЕРІАЛИ</small></span></a>`;
+const responsiveWidths = {truck:1200, aggregate:1200, delivery:1200, yard:1200, loader:960,
+  'concrete-mixer':1200, 'concrete-batching':1200, 'concrete-loading':1200, 'concrete-unloading':1200};
 function photo(file, alt, priority = false, thumbnail = false) {
   const width = responsiveWidths[file];
   const src = `assets/${file}${thumbnail ? '-480' : ''}.webp`;
@@ -28,11 +72,46 @@ const pageTitle = (title, intro, parent = '') => `<header class="page-title"><di
 const band = (title, text, topic, item) => `<section class="call-band"><div class="wrap"><div><h2>${e(title)}</h2><p>${e(text)}</p></div>${button(contact(topic,item),'Підготувати запит','accent')}</div></section>`;
 const footerLinks = [['materials/','Матеріали'],['services/','Послуги'],['equipment/','Техніка'],['projects/','Проєкти'],['about/','Про компанію'],['careers/','Кар’єра'],['contacts/','Контакти'],['privacy/','Конфіденційність']];
 const navLink = (url, label) => `<a href="${url}">${label}</a>`;
-const menu = (key) => `<details class="dropdown"><summary>${sections[key].nav}</summary><div class="submenu">${navLink(key+'/', 'Увесь розділ')}${catalogs[key].map((item) => navLink(key+'/'+item.slug+'/',item.title)).join('')}</div></details>`;
+const navSections = ['materials','services','equipment'];
+const navPages = [['projects/','Проєкти'],['about/','Компанія'],['contacts/','Контакти']];
+const packagedNavItems = new Set(['sand','crushed-stone','screenings','expanded-clay','cold-asphalt','big-bags','pickup']);
+const mixerAsset = await readFile(orderingContacts[1].industrialIcon, 'utf8');
+const mixerIcon = mixerAsset.slice(mixerAsset.indexOf('<svg')).trim()
+  .replace('<svg', '<svg aria-hidden="true" focusable="false"')
+  .replaceAll('#20241D','var(--accent)').replaceAll('#F4F3ED','var(--dark)');
+const packageIcon = interfaceIcon('package').replace('stroke="#20241D"', 'stroke="currentColor"');
+const navArrow = '<span class="nav-arrow" aria-hidden="true">→</span>';
+const wipe = (label) => `<span class="wipe">${e(label)}</span>`;
+function currentAttribute(url, route) {
+  if (route === url) return ' aria-current="page"';
+  return route.startsWith(url) ? ' aria-current="location"' : '';
+}
+function menu(key, index, route) {
+  const section = key+'/';
+  const name = sections[key].nav;
+  return `<details class="dropdown" name="nav-sections">
+    <summary class="navlink" aria-controls="nav-${key}"${route.startsWith(section) ? ' data-current' : ''}>${wipe(name)}${interfaceIcon('chevron-down')}</summary>
+    <div class="submenu" id="nav-${key}">
+      <div class="submenu-heading">
+        <div><p class="submenu-eyebrow">0${index + 1} / НАПРЯМ</p><p class="submenu-title">${e(name)}</p></div>
+        <a class="submenu-all" href="${section}"${route === section ? ' aria-current="page"' : ''}>${wipe('Увесь розділ')}${navArrow}</a>
+      </div>
+      <ul class="submenu-grid">
+        ${catalogs[key].map(({slug,title}) => {
+          const url = section+slug+'/';
+          const icon = slug === 'concrete' ? mixerIcon : packagedNavItems.has(slug) ? packageIcon : '';
+          return `<li><a class="dropitem" href="${url}"${currentAttribute(url,route)}>
+            ${icon ? `<span class="nav-symbol">${icon}</span>` : ''}${wipe(title)}${navArrow}
+          </a></li>`;
+        }).join('')}
+      </ul>
+    </div>
+  </details>`;
+}
 
 function shell({route, title, description, body, image = 'truck', noindex = false}) {
   const canonical = company.url + route;
-  const schema = route ? '' : `<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Organization',name:company.name,url:company.url,telephone:'+380505110506',image:company.url+'assets/truck.webp'})}</script>`;
+  const schema = route ? '' : `<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Organization',name:company.name,url:company.url,logo:new URL(logo, company.url).href,telephone:'+380505110506',image:company.url+'assets/truck.webp'})}</script>`;
   return `<!doctype html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <base href="${sitePath}"><title>${e(title)} | ${e(company.name)}</title>
@@ -41,32 +120,49 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:type" content="website"><meta property="og:locale" content="uk_UA">
 <meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}">
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${company.url}assets/${image}.webp">
-<link rel="icon" href="assets/favicon.png" type="image/png"><link rel="stylesheet" href="${assetUrls['style.css']}"><script src="${assetUrls['catalog.js']}" defer></script>${schema}
-<noscript><style>@media(max-width:760px){#main-nav{display:grid}.menu-toggle{display:none}}</style></noscript></head><body>
+<link rel="icon" href="${assetUrls[logo]}" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="${assetUrls['style.css']}"><script src="${assetUrls['catalog.js']}" defer></script>${schema}
+</head><body>
 <a class="skip" href="${canonical}#main">До основного вмісту</a>
-<header class="site-header"><div class="wrap head-inner">${brand}
+<header class="site-header${route ? '' : ' site-header-panorama'}"><div class="wrap head-inner">${brand(49)}
 <a class="mobile-call" href="${company.tel}">Дзвінок</a>
-<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Меню</button>
-<nav id="main-nav" aria-label="Основна навігація">${['materials','services','equipment'].map(menu).join('')}${navLink('projects/','Проєкти')}${navLink('about/','Компанія')}${navLink('contacts/','Контакти')}</nav>
+<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" hidden>Меню</button>
+<nav id="main-nav" aria-label="Основна навігація">
+${navSections.map((key,index) => menu(key,index,route)).join('')}
+${navPages.map(([url,label]) => `<a class="navlink" href="${url}"${currentAttribute(url,route)}>${wipe(label)}</a>`).join('')}
+<div class="mobile-nav-actions">${phone()}${button('contacts/#inquiry','Запит','accent')}</div>
+</nav>
 <div class="head-actions">${phone()}${button('contacts/#inquiry','Запит','accent')}</div>
 </div></header>
 <main id="main" tabindex="-1">${body}</main>
-<footer class="site-footer"><div class="wrap footer-grid"><div>${brand}<p>Продаж будівельних матеріалів.<br>Доставка та самовивіз.</p></div>
+<footer class="site-footer"><div class="wrap footer-grid"><div>${brand(34)}<p>Продаж будівельних матеріалів.<br>Доставка та самовивіз.</p></div>
 <nav aria-label="Навігація в підвалі">${footerLinks.map(([url,label])=>navLink(url,label)).join('')}</nav>
-<div><p>Замовлення та консультації</p>${phone()}</div></div></footer>
+<dl class="footer-contacts">${orderingContacts.map(({title,destination}) => `<div><dt>${e(title)}</dt><dd>${phone(destination)}</dd></div>`).join('')}</dl></div></footer>
 </body></html>\n`;
 }
 
 function list(key, items = catalogs[key], level = 3) {
   return `<div class="entry-list" ${key === 'materials' ? 'id="material-list"' : ''}>${items.map((item) => `<article class="entry" data-group="${item.group || ''}">
-${item.image ? `<div class="entry-image ${['sand','asphalt','screenings'].includes(item.image) ? 'packaging' : ''}">${imageFor(item,false,true)}</div>` : ''}
+${item.image ? `<div class="entry-image ${(item.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(item.image)) ? 'packaging' : ''}">${imageFor(item,false,true)}</div>` : ''}
 <div class="entry-text"><h${level}><a class="surface-link" href="${key}/${item.slug}/">${item.title}</a></h${level}><p>${item.short}</p></div><span class="text-link" aria-hidden="true">Детальніше</span>
 </article>`).join('')}</div>`;
 }
 
+function materialIllustration(file, alt, width, height, priority = false) {
+  return `<img src="assets/${file}.webp" alt="${e(alt)}" width="${width}" height="${height}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+}
+function materialCardImage(item) {
+  const media = item.media?.[0];
+  if (media) {
+    return `<div data-product-media="${item.slug}" class="material-image material-reveal">
+      <span class="material-shot">${materialIllustration(media.asset+'-bag',media.bagAlt,800,600)}</span>
+      <span class="material-shot material-shot-loose" aria-hidden="true">${materialIllustration(media.asset+'-loose-card',media.looseAlt,640,480)}</span>
+    </div>`;
+  }
+  return `<div data-product-media="${item.slug}" class="material-image${item.containImage ? ' material-image-contain' : ''}">${item.image ? imageFor(item,false,true) : '<span class="material-image-placeholder">Фото буде додано</span>'}</div>`;
+}
+
 function materialCatalog(withSearch = false) {
   const items = catalogs.materials;
-  const clay = items.find((item) => item.slug === 'expanded-clay');
   const heading = withSearch ? 2 : 3;
   return `<div class="material-catalog" data-catalog>
   <div class="catalog-controls" hidden>
@@ -74,31 +170,45 @@ function materialCatalog(withSearch = false) {
       <button type="button" data-filter="" aria-pressed="true">Всі матеріали</button>
       <button type="button" data-filter="bulk" aria-pressed="false">Сипучі матеріали</button>
       <button type="button" data-filter="road" aria-pressed="false">Дорожні матеріали</button>
+      <button type="button" data-filter="concrete" aria-pressed="false">Бетон</button>
     </div>
 ${withSearch ? '    <label class="catalog-search">Пошук матеріалів<input type="search" placeholder="Наприклад, щебінь"></label>' : ''}
   </div>
-  <div class="material-grid">${items.filter((item) => item !== clay).map((item) => `
+  <div class="material-grid">${items.map((item) => {
+    const quoteLabel = item.quoteLabel || 'Уточнити ціну';
+    const imageNote = item.media ? 'Ілюстративне зображення' : item.imageNote;
+    return `
     <article class="material-card" data-group="${item.group}">
-      <div data-product-media="${item.slug}" class="material-image ${item.slug === 'crushed-stone' ? 'material-image-cover' : ''}">${imageFor(item,false,true)}</div>
+      ${materialCardImage(item)}
       <div class="material-body">
         <h${heading}><a class="surface-link" href="materials/${item.slug}/">${item.title}</a></h${heading}>
-        <p>${item.short}</p>
-        <a class="material-quote" href="${e(contact('quote',item.title))}" aria-label="${e('Уточнити ціну: '+item.title)}">Уточнити ціну</a>
+        <p>${item.short}${imageNote ? `<br><small>${e(imageNote)}</small>` : ''}</p>
+        <a class="material-quote" href="${e(productInquiry('quote',item))}" aria-label="${e(quoteLabel+': '+item.title)}">${e(quoteLabel)}</a>
       </div>
-    </article>`).join('')}</div>
-  ${clay ? `<p class="catalog-note" data-group="${clay.group}"><a href="materials/${clay.slug}/">${clay.title}</a> також в асортименті. <a class="material-quote" href="${e(contact('quote',clay.title))}">Уточнити фасування</a></p>` : ''}
+    </article>`;
+  }).join('')}</div>
   <p class="catalog-status" role="status"></p>
 </div>`;
 }
 
-const hero = `<section class="hero"><div class="wrap hero-layout">
-<div class="hero-content"><p class="hero-kicker">ПРОДАЖ І ПОСТАЧАННЯ</p>
-<h1>Будівельні матеріали з доставкою<span>.</span></h1>
-<p>Пісок, щебінь, відсів, керамзит і холодний асфальт. У мішках і навалом, з доставкою або самовивозом.</p>
-<div class="actions">${button('materials/','Переглянути матеріали','accent')}${button('services/delivery/','Умови доставки','outline')}</div></div>
-<figure class="hero-shutter">${photo('truck','Вантажівка з краном-маніпулятором на майданчику',true)}
-<div class="hero-shutter-plates" aria-hidden="true"><span></span><span></span><span></span></div></figure>
-</div></section>`;
+const hero = `<section class="hero">
+<div class="wrap hero-layout">
+  <div class="hero-content"><p class="hero-kicker">ПРОДАЖ І ПОСТАЧАННЯ</p>
+  <h1><span class="hero-line">Будівельні</span> <span class="hero-line">матеріали з</span> <span class="hero-line">доставкою<span class="hero-period">.</span></span></h1>
+  <p>Пісок, щебінь, відсів, керамзит і холодний асфальт. У мішках і навалом, з доставкою або самовивозом.</p>
+  <div class="actions">${button('materials/','Переглянути матеріали','accent')}${button('services/delivery/','Умови доставки','outline')}</div></div>
+</div>
+<figure class="hero-photo">
+  <img class="hero-plant" src="assets/panorama-plant-1200.webp" srcset="assets/panorama-plant-760.webp 760w, assets/panorama-plant-1200.webp 1200w, assets/panorama-plant-1800.webp 1800w" sizes="(max-width: 760px) 100vw, (max-width: 2300px) 74vw, 1700px" width="1200" height="473" alt="" decoding="async">
+  <img class="hero-truck" src="assets/panorama-mixer-1200.webp" srcset="assets/panorama-mixer-760.webp 760w, assets/panorama-mixer-1200.webp 1200w, assets/panorama-mixer-1800.webp 1800w" sizes="(max-width: 760px) 100vw, (max-width: 2300px) 74vw, 1700px" width="1200" height="473" alt="Ілюстративне зображення автобетонозмішувача із символікою Столиця Сервіс" fetchpriority="high" decoding="async">
+  <div class="hero-mist" aria-hidden="true"></div>
+</figure>
+<svg class="hero-grid-pattern" aria-hidden="true" focusable="false">
+  <defs><pattern id="hero-grid-cell" width="44" height="44" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" fill="currentColor"/></pattern></defs>
+  <rect class="hero-grid-rest" width="100%" height="100%" fill="url(#hero-grid-cell)"/>
+  <g class="hero-signal-grid"/>
+</svg>
+</section>`;
 
 const directions = `<section class="wrap block"><div class="section-heading"><h2>Напрями роботи</h2><p>Матеріали, постачання та техніка для вашого об’єкта.</p></div>
 <div class="directions">${['materials','services','equipment'].map((key,index)=>`<a href="${key}/">${imageFor(sections[key])}<div><h3>${['Будівельні матеріали','Послуги','Спецтехніка'][index]}</h3><p>${['Сипучі матеріали та холодний асфальт','Доставка на об’єкт і самовивіз','Техніка для перевезення та завантаження'][index]}</p></div></a>`).join('')}</div></section>`;
@@ -117,7 +227,7 @@ const processOverview = `<section class="overview"><div class="wrap editorial pr
   <a href="about/">Про компанію</a></div></div></section>`;
 
 const home = hero + directions + processOverview + `
-<section class="wrap block material-section"><div class="section-heading"><h2>Каталог матеріалів</h2><p>Оберіть матеріал і зателефонуйте, щоб уточнити ціну та наявність.</p></div>${materialCatalog()}${button('materials/','Увесь каталог','line')}</section>
+<section class="block material-section"><div class="wrap"><div class="section-heading"><h2>Каталог матеріалів</h2><p>Оберіть матеріал і зателефонуйте, щоб уточнити ціну та наявність.</p></div>${materialCatalog()}${button('materials/','Увесь каталог','line')}</div></section>
 <section class="fleet"><div class="wrap editorial"><div><h2>Техніка для матеріалів</h2><p>Вантажівка з маніпулятором, самоскид і фронтальний навантажувач. Обговоріть задачу й уточніть можливість залучення техніки.</p>${button('equipment/','Переглянути техніку','outline')}</div><figure data-reveal="photo">${photo('delivery','Вантажівка з маніпулятором, вигляд збоку')}</figure></div></section>
 <section class="wrap block"><div class="section-heading"><h2>Фасування та доставка</h2><p>Заздалегідь погодьте обсяг і спосіб отримання.</p></div>${list('services')}</section>
 <section class="overview"><div class="wrap editorial"><figure data-reveal="photo">${photo('loader','Ківш навантажувача над бункером')}</figure><div><h2>На майданчику</h2><p>Фото завантаження матеріалів і підготовки фасованого щебеню до відвантаження.</p>${navLink('projects/','Фото та портфоліо')}</div></div></section>
@@ -125,31 +235,78 @@ ${band('Уточніть ціну та умови постачання','Вка�
 
 const topicBySection = {materials:'quote',services:'delivery',equipment:'equipment',projects:'construction'};
 
-function detail(key,item) {
-  const specs = item.specs ? `<dl class="specs">${item.specs.map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>` : '';
-  const gallery = item.gallery ? `<section class="wrap block gallery-section"><h2>Фотографії</h2><div class="gallery">${item.gallery.map(([file,alt])=>`<a href="assets/${file}.webp" data-reveal="photo" aria-label="${e('Відкрити фото: '+alt)}">${photo(file,alt)}</a>`).join('')}</div></section>` : '';
-  const notice = {materials:'Ціну, наявність і спосіб отримання уточнюйте перед замовленням.',equipment:'Умови залучення техніки узгоджуються окремо.',projects:'Фоторепортаж з майданчика.'}[key];
-  const related = catalogs[key].filter((other)=>other.slug !== item.slug).slice(0,2);
-  return pageTitle(item.title,item.short,key) + `<section class="wrap block detail-layout ${!item.image ? 'text-only' : ''}">${item.image ? `<figure ${key === 'materials' ? `data-product-detail="${item.slug}"` : ''} class="${['sand','asphalt','screenings'].includes(item.image) ? 'packaging' : ''}">${imageFor(item,true)}</figure>` : ''}
-<div><h2>${key === 'materials' ? 'Характеристики' : 'Опис'}</h2><p>${item.text}</p>${specs}${notice ? `<p class="notice">${notice}</p>` : ''}${button(contact(item.topic || topicBySection[key],item.title),'Підготувати запит','accent')}</div></section>` + gallery + (related.length ? `<section class="wrap block"><h2>Також у розділі</h2>${list(key,related)}</section>` : '');
+function materialDetailMedia(item) {
+  return `<div class="product-illustrations">
+${item.media.map(({asset,bagAlt,looseAlt},index) => `<div class="product-illustration-pair" data-fraction-media="${index}"${index ? ' hidden' : ''}>
+  <figure class="product-illustration" ${index === 0 ? `data-product-detail="${item.slug}"` : ''}>
+    ${materialIllustration(asset+'-bag',bagAlt,800,600,index === 0)}
+    <figcaption>Упакований матеріал</figcaption>
+  </figure>
+  <figure class="product-illustration">
+    ${materialIllustration(asset+'-loose',looseAlt,800,800)}
+    <figcaption>Матеріал насипом</figcaption>
+  </figure>
+</div>`).join('')}
+<p class="product-image-disclosure">Ілюстративні зображення</p>
+</div>`;
 }
 
-const contacts = pageTitle('Контакти','Зателефонуйте щодо матеріалів, доставки й самовивозу або підготуйте текст запиту.') + `<section class="wrap block contact-grid" id="inquiry">
-<div><h2>Телефон</h2>${phone()}<p>Для розрахунку повідомте матеріал, кількість і адресу доставки. Адресу та час самовивозу погодьте телефоном.</p><p>${navLink('privacy/','Як обробляються дані')}</p></div>
-<div><h2>Підготувати запит</h2><p>Сайт підготує текст. Надіслати його можна зі свого застосунку SMS або скопіювати для розмови.</p>
+function detail(key,item) {
+  const specs = item.specs ? `<dl class="specs">${item.specs.map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>` : '';
+  const showOriginalFull = item.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(item.image);
+  const galleryItems = item.media
+    ? [[item.image,item.alt,showOriginalFull], ...(item.gallery || [])]
+    : (item.gallery || []);
+  const gallery = galleryItems.length ? `<section class="wrap block gallery-section"><h2>${e(item.galleryTitle || (item.media ? 'Фотографії та маркування' : 'Фотографії'))}</h2><div class="gallery">${galleryItems.map(([file,alt,contain])=>`<a href="assets/${file}.webp"${item.containImage || contain ? ' class="packaging"' : ''} data-reveal="photo" aria-label="${e('Відкрити фото: '+alt)}">${photo(file,alt)}</a>`).join('')}</div></section>` : '';
+  const notice = {materials:'Ціну, наявність і спосіб отримання уточнюйте перед замовленням.',equipment:'Умови залучення техніки узгоджуються окремо.',projects:'Фоторепортаж з майданчика.'}[key];
+  const variants = item.media?.length > 1 ? item.media : null;
+  const topic = topicBySection[key];
+  const inquiryURL = productInquiry(topic,item,variants?.[0].fraction);
+  const inquiry = variants
+    ? `<a class="button accent" data-variant-inquiry href="${e(inquiryURL)}">Підготувати запит</a>`
+    : button(inquiryURL,'Підготувати запит','accent');
+  const variantSelector = variants ? `<label class="product-fraction" hidden>Фракція щебеню
+  <select>${variants.map(({fraction},index) => `<option value="${index}" data-inquiry="${e(productInquiry(topic,item,fraction))}">${e(fraction)}</option>`).join('')}</select>
+</label>` : '';
+  const productContact = resolveProductContact(item);
+  const actions = item.contact
+    ? `<div class="actions">${inquiry}${button(productContact.tel,productContact.phone,'line')}</div>`
+    : inquiry;
+  const related = catalogs[key].filter((other)=>other.slug !== item.slug).slice(0,2);
+  const media = item.media ? materialDetailMedia(item) : item.image ? `<figure ${key === 'materials' ? `data-product-detail="${item.slug}"` : ''} class="${showOriginalFull ? 'packaging' : ''}">${imageFor(item,true)}${item.imageNote ? `<figcaption class="detail-image-note">${e(item.imageNote)}</figcaption>` : ''}</figure>` : '';
+  return pageTitle(item.title,item.short,key) + `<section class="wrap block detail-layout ${!item.image ? 'text-only' : ''}">${media}
+<div><h2>${key === 'materials' ? 'Характеристики' : 'Опис'}</h2><p>${item.text}</p>${specs}${notice ? `<p class="notice">${notice}</p>` : ''}${variantSelector}${actions}</div></section>` + gallery + (related.length ? `<section class="wrap block"><h2>Також у розділі</h2>${list(key,related)}</section>` : '');
+}
+
+const contacts = `<section class="wrap order-page" id="inquiry" aria-labelledby="order-title">
+<header class="order-intro">
+  <h1 id="order-title">Як зробити замовлення?</h1>
+  <p>Оберіть потрібний матеріал та зв’яжіться з нами. Узгодимо вартість, кількість і доставку.</p>
+</header>
+<div class="order-cards">${orderingContacts.map(orderCard).join('')}</div>
+<section class="order-process" aria-labelledby="order-steps-title">
+  <h2 id="order-steps-title">Як відбувається замовлення</h2>
+  <ol class="order-steps" role="list">${orderingSteps.map(([title,description],index) => `<li>
+    <span class="step-number" aria-hidden="true">0${index+1}</span><h3>${title}</h3><p>${description}</p>
+  </li>`).join('')}</ol>
+</section>
+<details class="order-details">
+<summary><span><strong>Хочете підготувати детальний запит?</strong><small>Скористайтеся формою для підготовки SMS.</small></span>${interfaceIcon('chevron-down')}</summary>
+<div class="order-form">
+<p>Сайт готує текст для SMS. Повідомлення ви надсилаєте самостійно.</p>
 <noscript><p>Для підготовки тексту потрібен JavaScript. Ви також можете зателефонувати за номером, наведеним на цій сторінці.</p></noscript>
-<form id="inquiry-form" hidden>
-<label for="topic">Тема<select id="topic" name="topic">${Object.entries(inquiryTopics).map(([key,value])=>`<option value="${key}">${value}</option>`).join('')}</select></label>
+<form id="inquiry-form" data-product-contacts="${e(JSON.stringify(inquiryContacts))}" hidden>
+<label for="topic">Тема<select id="topic" name="topic">${Object.entries(inquiryTopics).map(([key,value])=>`<option value="${key}" data-sms="${e(smsByTopic.get(key) || company.sms)}">${value}</option>`).join('')}</select></label>
 <div class="form-row"><label for="name">Ім’я<input id="name" name="name" required maxlength="80" autocomplete="name"></label>
 <label for="phone">Ваш телефон<input id="phone" name="phone" type="tel" required maxlength="24" autocomplete="tel" inputmode="tel" placeholder="Наприклад, +380 50 123 45 67"></label></div>
 <label for="message">Деталі запиту<textarea id="message" name="message" rows="4" maxlength="500"></textarea></label>
 <button class="button accent" type="submit">Підготувати текст</button>
 <p id="form-status" role="status"></p>
-<div id="message-preview" hidden><label for="message-output">Текст повідомлення<textarea id="message-output" readonly rows="6"></textarea></label><div class="actions"><a class="button accent" id="open-sms" href="${company.sms}">Відкрити SMS</a><button class="button line" id="copy-text" type="button">Скопіювати текст</button></div></div>
-</form></div></section>`;
+<div id="message-preview" hidden><label for="message-output">Текст повідомлення<textarea id="message-output" readonly rows="6"></textarea></label><div class="actions"><a class="button accent" id="open-sms" href="${company.sms}">Відкрити SMS</a><button class="button line" id="copy-text" type="button">${interfaceIcon('copy')}Скопіювати текст</button></div></div>
+</form><p>${navLink('privacy/','Як обробляються дані')}</p></div></details></section>`;
 
 const pages = [
-  {route:'',title:'Будівельні матеріали з доставкою',description:'Річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Доставка та самовивіз.',body:home},
+  {route:'',title:'Будівельні матеріали з доставкою',description:'Річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Доставка та самовивіз.',image:'industrial-panorama-1200',body:home},
   ...Object.entries(sections).flatMap(([key,section])=>[
     {route:key+'/',title:section.title,description:section.intro,image:section.image,body:pageTitle(section.title,section.intro)+`<section class="wrap block">${key === 'materials' ? materialCatalog(true) : list(key,catalogs[key],2)}</section>`+band('Обговорімо ваш запит','Підготуйте деталі або зателефонуйте, щоб уточнити умови.',topicBySection[key])},
     ...catalogs[key].map((item)=>({route:key+'/'+item.slug+'/',title:item.title,description:item.text,image:item.image,body:detail(key,item)})),

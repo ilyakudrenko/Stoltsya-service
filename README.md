@@ -2,6 +2,8 @@
 
 Україномовний сайт будівельних матеріалів і послуг постачання. [Публічний сайт](https://ilyakudrenko.github.io/Stoltsya-service/).
 
+See the [design system](docs/design-system.md) before changing UI components.
+
 ## Development
 
 Requires Node.js 20+. There are no application dependencies or runtime configuration.
@@ -40,7 +42,7 @@ Before adding direct submission or callback booking, confirm a destination inbox
 
 ## Company information to supply
 
-- Confirm the legal name, official logo, email, legal and pickup addresses, hours, delivery area, and accepted payment terms.
+- Confirm the legal name, email, legal and pickup addresses, hours, delivery area, and accepted payment terms.
 - Confirm the available construction services, work scope, and commercial terms. Current service profiles cover delivery and pickup from the supplied company materials.
 - Confirm which photographed equipment is available for hire, its specifications, rental terms, and approved usage photos. The current equipment pages accept questions about availability.
 - Supply approved completed-project photos, published project names, locations, dates, scope and permissions. The portfolio currently contains a labeled photo report of material preparation.
@@ -50,7 +52,7 @@ Before adding direct submission or callback booking, confirm a destination inbox
 
 ## Reference and design
 
-[ABU](https://abu.kiev.ua/) organizes product sales, construction services and equipment rental into separate hierarchies, with case studies providing project context and contacts/callbacks converting inquiries. Its main navigation exposes categories by business line and links to company and careers pages. This site keeps those independent destinations and uses compact category disclosure menus, a dedicated mobile menu and one verified sales number. Company copy, business details and imagery come from the supplied materials. Industrial yellow is drawn from the company advertisement. Manrope and IBM Plex Sans are locally hosted with Ukrainian Cyrillic coverage.
+[ABU](https://abu.kiev.ua/) organizes product sales, construction services and equipment rental into separate hierarchies, with case studies providing project context and contacts/callbacks converting inquiries. Its main navigation exposes categories by business line and links to company and careers pages. This site keeps those independent destinations and uses compact category disclosure menus, a dedicated mobile menu and one verified sales number. Company copy, business details and imagery come from the supplied materials. The active brand palette is Industrial Green, documented in the design system. Manrope and IBM Plex Sans are locally hosted with Ukrainian Cyrillic coverage.
 
 ## Verification
 
@@ -78,9 +80,9 @@ References consulted:
 - [Motion image reveal slider](https://motion.dev/examples/vue-image-reveal-slider) for a defined mask edge and keyboard-operable controls. The full interactive example requires Motion+.
 - [GSAP Showcase](https://gsap.com/showcase/) and [Hoverstat.es](https://www.hoverstat.es/) for timing and visual restraint. The GSAP showcase opened in Chromium; the text fetch was challenged. Land-book and several Codrops indexes denied the text fetch.
 
-### Cinematic iteration
+### Cinematic iteration (historical)
 
-Three mechanical actions guide the second iteration: steel plates retract across the truck photograph whenever it comes back into view, a diagonal aperture opens between documents, and one production photograph takes over the previous photograph along a directional cut. The catalog uses FLIP geometry for cards that remain visible and a short aperture for newly visible cards. Filtering changes state immediately. A real packing-stage indicator reflects the selected photograph.
+The second iteration used three mechanical actions: steel plates retracted across the truck photograph when it came back into view, a diagonal aperture opens between documents, and one production photograph takes over the previous photograph along a directional cut. The catalog uses FLIP geometry for cards that remain visible and a short aperture for newly visible cards. Filtering changes state immediately. A real packing-stage indicator reflects the selected photograph.
 
 The previous one-direction shutter was the baseline. A full-width sheet would hide the truck, so the entrance uses three alternating bands that leave part of the actual photograph visible from the first frame. The process viewer compares the former single-photo mask with a two-photo handoff. Retaining the previous photograph underneath keeps the section visually continuous. A granular Canvas fill was considered for the main impression, but it would put simulated material ahead of real machinery and add per-frame work. No new dependencies or media downloads were introduced.
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Столиця Сервіс</title>
+  <circle cx="256" cy="256" r="248" fill="none" stroke="#88BA26" stroke-width="10"/>
+  <g fill="#88BA26" transform="translate(256 256) scale(2.62) translate(-114.75 -178.5)">
+    <path d="M115.5 102.5 181 140.5 181 170 115.5 133 75 156 75 163.5 134 197.5 116 209 48 170.5 48 141.5Z"/>
+    <path d="M115.5 254 48.5 216.5 48.5 188.5 115 225 154 203 154 194.5 95 160 115 148 181.5 187.5 181.5 216.5Z"/>
+  </g>
+</svg>

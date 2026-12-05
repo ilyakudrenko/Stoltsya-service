@@ -1,0 +1,180 @@
+# Столиця & Сервіс design system
+
+## Brand Identity — Official Company Logo
+
+The official `stolytsia-servis-logo.svg` lives at `assets/stolytsia-servis-logo.svg`. The supplied transparent 512 × 512 SVG has a `0 0 512 512` viewBox, circular outline and geometric symbol in the original artwork color `#88BA26`. The three-bar mark and its PNG favicon are superseded. The website UI accent uses `#92BA40`.
+
+The shared header and footer use the same SVG beside the company name and descriptor. Center it vertically beside the wordmark. In the header use 49 × 49 CSS px with an 11 px gap, 44 × 44 px through 1210 px, and 42 × 42 px with an 8 px gap at 820 px and below. The footer uses a 9 px gap and 34 × 34 px logo, reduced to 32 × 32 px at 760 px and below. Use the original artwork on the light interior-page header, dark homepage header and dark footer. Keep the brand linked to the homepage. Use an empty image alt so assistive technology reads the adjacent wordmark and descriptor once.
+
+The shared HTML head uses the same SVG as the browser favicon at any size, with a content hash in the favicon URL for cache refreshes. Organization structured data uses the absolute canonical SVG URL.
+
+“The supplied stolytsia-servis-logo.svg is the single authoritative company logo. All future company branding implementations must reuse this canonical asset. Alternative, temporary, generated, or manually recreated company logos must not be introduced without explicit user approval.”
+
+## Corporate colors
+
+**Industrial Green** is the approved corporate palette. It supersedes the previous black-and-yellow direction.
+
+| Approved role | CSS property | HEX | Usage |
+| --- | --- | --- | --- |
+| Brand | `--brand` | `#92BA40` | Corporate emphasis, process markers, and motion accents |
+| Accent | `--accent` → `--brand` | `#92BA40` | Primary buttons, selected catalog filters, and dark-surface focus |
+| Ink | `--ink` | `#20241D` | Text, icons, light-surface outlines and focus |
+| Surface | `--concrete` | `#E8E9E0` | Alternate sections, secondary-button hover, and subdued text on dark surfaces |
+| Paper | `--paper` | `#F4F3ED` | Page, cards, neutral controls, and main text on dark surfaces |
+| Footer | `--dark` | `#191D17` | Footer, hero, and other dark surfaces |
+| Muted | `--muted` | `#60655B` | Supporting text and control borders on light surfaces |
+| Border | `--rule` | `#C8CDC0` | Card borders, dividers, and decorative separators |
+| On Accent | `--on-accent` → `--ink` | `#20241D` | Primary-button and selected-filter text and icons |
+
+The primary accent and selected filters use Ink on Green. Hover mixes 88% Accent with Paper (`--accent-hover`, approximately `#9EC155`), and pressed mixes 90% Accent with Ink (`--accent-active`, approximately `#87AB3D`). Secondary buttons use Ink outlines on light backgrounds and Paper outlines on dark backgrounds. The dark hover token mixes 85% Footer with Paper (`--inverse-hover`, approximately `#3A3D37`). Disabled controls use Surface, Border, and Muted. The existing photographic scrim uses 94% Footer mixed with transparency.
+
+Aim for at least 4.5:1 for ordinary text and 3:1 for visible control boundaries and focus indicators against adjacent colors. Use Ink for focus on light surfaces and Accent where it contrasts with dark surfaces. Decorative dividers use Border. Use approved tokens for new UI. Preserve the original colors of photography, packaging, and other product artwork.
+
+## Typography
+
+- `--heading` uses Manrope from local variable WOFF2 files in `assets/fonts/`, weights 200–800. Headings use weight 800 and line-height 1.08.
+- `--body` uses IBM Plex Sans from local variable WOFF2 files in `assets/fonts/`, weights 100–700. The body is `1rem / 1.55`, buttons and labels generally use weight 600–650, and phone links use 650. Both families load Latin and Cyrillic subsets with `font-display: swap` and system fallbacks. Font license files are adjacent.
+- Global heading scales use `clamp()`: H1 2.5–6.4rem, H2 2–3.8rem, H3 1.15–1.65rem. The order-page H1 is 2.5–4.25rem, card and process H2s are 1.55–2.1rem, and ordering phone links are 1.4–1.8rem.
+
+## Iconography
+
+The approved industrial set is [Construction Industry — Outline Icon Set](https://www.istockphoto.com/vector/construction-industry-outline-icon-set-gm1169241398-323145792), Grandico Pack #55 by lushik, asset 1169241398. The brief specifies 25 monochrome outline icons on a 48 × 48 grid with a 2 px stroke. Use the original geometry and aspect ratio at roughly 32–40 CSS px. The order-card template accepts an optional `industrialIcon` path and renders it at 32 × 32 CSS px, aligned at the upper left above the heading with a 12 px gap. Use a licensed monochrome export in corporate ink (`--ink`, `#20241D`) with the original geometry. The selected icons are **Crate** (second row, first position) for materials and services and **Cement Truck / Concrete Mixer Truck** (first row, third position) for concrete. See the [complete Grandico collection board](https://www.istockphoto.com/collaboration/boards/FwH1Zhu0rEuOegMW0JMa_w).
+
+**License status, checked December 4, 2026:** No licensed files or purchase documentation were found locally. The [iStock asset listing](https://www.istockphoto.com/vector/construction-industry-outline-icon-set-gm1169241398-323145792) offers the complete EPS for US$33 (3 credits) with its standard license, or through the displayed subscription offer. The [iStock agreement](https://www.istockphoto.com/legal/license-agreement) allows eligible website uses and separately restricts standalone downloading, extraction, and redistribution under §3.3. For this public GitHub Pages deployment, obtain written confirmation or a custom grant from [iStock support](https://www.istockphoto.com/customer-support) that explicitly covers the planned web exports and their public repository distribution. The listed extended-license categories provide no confirmed exception for these standalone files.
+
+Provide the licensed EPS (keep it outside the repository), or `grandico-crate.svg` and `grandico-cement-truck.svg` exported from that EPS, plus license documentation and written clearance for the exact web and repository use. Once cleared, set each order card’s `industrialIcon` path to its authorized production export. The cards use the approved free alternatives below.
+
+**Active free alternatives:** [Tabler Package](https://tabler.io/icons?icon=package) (outline, MIT, retain the notice) and [Openclipart Cement truck icon](https://openclipart.org/detail/345890/cement-truck-icon) by dear_theophilus ([CC0](https://openclipart.org/share)).
+
+[Tabler Icons Outline](https://tabler.io/icons) is the complementary functional set. Used icons are sourced from [official v3.34.1 SVGs](https://github.com/tabler/tabler-icons/tree/v3.34.1/icons/outline) under the MIT license stored at `assets/icons/tabler/LICENSE.txt`. The build inlines the local SVGs with their original geometry and lets strokes inherit the control color. The icons are hidden from assistive technology when text labels convey the action. Use approximately 16–24 px, with 20 px in the Contacts controls, and preserve the original 24 × 24 geometry.
+
+| Semantic purpose | Icon name | Collection | Source | File path | Size | Usage | Approval / license |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Materials and services | Crate | Grandico #55 | iStock 1169241398 | Pending | 32 px | General ordering card | Selected, artwork and permissions pending |
+| Concrete | Cement Truck / Concrete Mixer Truck | Grandico #55 | iStock 1169241398 | Pending | 32 px | Concrete ordering card | Approved selection, artwork and permissions pending |
+| Materials and services | `package` | Tabler Outline | [Official SVG](https://raw.githubusercontent.com/tabler/tabler-icons/v3.34.1/icons/outline/package.svg) | `assets/icons/tabler/package.svg` | 32 px | General ordering card | Active, MIT |
+| Concrete | Cement truck icon | Openclipart | [dear_theophilus](https://openclipart.org/detail/345890/cement-truck-icon) | `assets/icons/openclipart/cement-truck.svg` | 32 px | Concrete ordering card | Active, CC0 |
+| Call | `phone` | Tabler Outline | v3.34.1 | `assets/icons/tabler/phone.svg` | 20 px | Call buttons | Available, MIT |
+| SMS | `message-circle` | Tabler Outline | v3.34.1 | `assets/icons/tabler/message-circle.svg` | 20 px | SMS buttons | Available, MIT |
+| Expand | `chevron-down` | Tabler Outline | v3.34.1 | `assets/icons/tabler/chevron-down.svg` | 20 px | Inquiry disclosure | Available, MIT |
+| Copy | `copy` | Tabler Outline | v3.34.1 | `assets/icons/tabler/copy.svg` | 20 px | Copy SMS draft | Available, MIT |
+| Forward | `arrow-right` | Tabler Outline | Official library | — | 16–24 px | Future forward control | Planned, MIT |
+| Back | `arrow-left` | Tabler Outline | Official library | — | 16–24 px | Future back control | Planned, MIT |
+| Mobile navigation | `menu-2` | Tabler Outline | Official library | — | 16–24 px | Future labeled navigation control | Planned, MIT |
+| Close | `x` | Tabler Outline | Official library | — | 16–24 px | Future dismiss control | Planned, MIT |
+| Confirmation | `check` | Tabler Outline | Official library | — | 16–24 px | Future feedback beside status text | Planned, MIT |
+
+The two active ordering-card SVGs use corporate ink and matching optical stroke weights in the 32 px slot. The package has a lighter outline and extra inset. The mixer has a heavier outline and single-ring wheels for legibility. Its wheel fills match the paper background. Select future industrial symbols from the approved picks and functional controls from Tabler. Document proposed additions, their licenses, and the intended use before approval.
+
+## UI components
+
+- **Buttons and links.** Reuse `.button.accent` for the primary action and `.button.line` for a secondary action on light surfaces. Buttons have a 48 px minimum height. Text links use a visible underline or underline on interactive hover, with explicit focus styling.
+- **Contact cards.** Use equal grid tracks, a 16 px gap, 1 px rule-colored borders, sharp corners, and 18–32 px padding. Keep the phone and both actions together. The shared footer uses the same two destinations in a stacked label-and-link block.
+- **Form fields.** Use native labeled controls with the existing square borders and validation. Prepared messages open the visitor’s SMS client or can be copied.
+- **Disclosure.** Use native `details` and `summary`, a decorative chevron, and browser keyboard semantics. The generic Contacts route starts closed. Contextual inquiry links can open it with the topic and item populated.
+- **Ordering process.** Use an ordered list with visually printed 01–03 markers and a thin green line per step. Preserve the semantic sequence and plain text.
+
+## Materials Catalog — Hybrid Editorial
+
+The shared catalog uses zero-radius cards, image frames, borders, category controls and catalog actions. The former rounded cards and filters are superseded. Use 1 px Border outlines and keep Ink on Accent for the selected category. Preserve the existing four-column grid above 1000 px and two columns at 1000 px and below, with a 16 px gap that reduces to 10 px at 720 px.
+
+- The sharp, clipped 4:3 media frame supersedes the 2:1 standard. Every card uses the same media height within a grid row. Bag illustrations use white edge extensions to preserve the full packaging silhouette and proportions. Loose-material card crops retain the mound crest and texture, allowing the lower edge to run out of frame. Both states use the same white image matte and fill the frame. Position the crop individually when preparing each asset. Concrete uses the approved wide mixer artwork contained against Surface to retain the whole vehicle.
+- Keep the shared Manrope title hierarchy, Muted descriptions and any image disclosure. Let cards stretch to the row height and align the inquiry links at the bottom. Keep the card’s details link and the inquiry link independently focusable.
+
+### Interaction — Industrial Shadow
+
+Images start in original color at full brightness and scale 1, with a Border outline and Paper content. On fine-pointer hover anywhere on the card, use 76% brightness, 72% saturation and an image-only scale of 1.015. Fade in an inset edge shadow with a 22 px blur and 23% Ink mixed with transparency. Switch the border to Accent and the content to 8% Accent mixed with Paper. Animate filter, scale, edge opacity, border and background in both directions over 400 ms with the site easing `cubic-bezier(.22,.72,.24,1)`.
+
+Keyboard focus keeps the Ink outline and adds an Accent border to the card. Touch uses the default image treatment and a single tap on either link. Reduced motion keeps immediate hover feedback with no image scaling or animated transitions.
+
+### Catalog Interaction — Material Reveal
+
+Packaged material is the default. River sand, crushed stone, screenings, expanded clay and cold asphalt reveal the corresponding loose material on fine-pointer hover anywhere on the card or keyboard focus on the details link. The packaged layer moves up 10 px and fades from opacity 1 to 0. The loose layer enters from 14 px below and fades from 0 to 1. Both use 440 ms and `cubic-bezier(.22,.75,.22,1)`. CSS transitions reverse from the current frame on pointer exit. Industrial Shadow runs in parallel with its own 400 ms timing and 1.015 image-only scaling. Concrete retains Industrial Shadow with a single image.
+
+`scripts/build.mjs` renders both layers with stable dimensions. `catalog.js` confirms the lazy-loaded secondary decodes before enabling the reveal. `style.css` moves the layer wrappers independently of the image scale. Reduced motion switches images immediately and preserves shadow feedback with no scaling. Touch starts on the packaged image and uses normal single-tap links. Both views appear on the product page.
+
+### Product Variants
+
+Щебінь remains one card, represented by the 5–10 мм pair. The detail page uses a native fraction selector to switch between the 5–10 мм and 5–20 мм bag and loose-material pairs from `src/content.mjs`. Pass the selected fraction in the existing inquiry item, from which the form prepares the message and SMS. Continue routing inquiries to the general company contact. The selector records an inquiry preference.
+
+### Image governance
+
+Use approved supplied originals and preserve them. Publish proportionally optimized WebP derivatives. The current bag canvases are 800 × 600, loose-material card crops are 640 × 480, and full loose-material detail images are 800 × 800. Label illustrative imagery in the card and detail layout. Retain existing product photographs and packaging diagrams in the detail gallery with links to the full assets. Preserve printed branding and use controlled cropping without stretching or unauthorized replacement.
+
+### Brand graphics — Industrial Diagonals
+
+Use two solid clipped Accent bands at 7.5% and 5% opacity, descending toward the left from the right edge of the homepage catalog. At 720 px and below, keep just the primary band and place it lower. Keep these decorative bands behind the catalog content, within section bounds and outside pointer hit testing. The explanatory text uses a separate 2 px Accent rule. Apply the bands only to this section unless another placement is approved.
+
+## Layout and responsive behavior
+
+The shared `.wrap` is capped at 1440 px and uses 100 px total gutters, 64 px at 1210 px and below, and 32 px at 760 px and below. Contacts uses 24–56 px vertical padding, 16 px grid gaps, and one-column cards and steps at 760 px and below. The footer uses the 760 px layout breakpoint. Navigation switches to mobile at 820 px. The form’s name and phone fields stack at 540 px and below. Use semantic headings and links, visible focus, text-labeled icons, readable text, and native keyboard controls.
+
+## Navigation — Signal Stroke
+
+Use the official logo and wordmark sizes in Brand Identity. The sticky header is 84 px on desktop and 68 px at 820 px and below. Between 821 px and 1050 px, move the section links to a second row within the header. The homepage uses Paper text on Dark. Interior pages use Ink on Paper. Keep the existing general phone and inquiry action, including inside the mobile menu.
+
+IBM Plex Sans labels carry a narrow Accent stroke behind the lower text. Use 9 px on the top level and 7 px in the panel, offset 3 px from the bottom of the label wrapper. The stroke expands from the left and retracts toward the right using `scaleX` and a switched transform origin. Animate for 320 ms with `cubic-bezier(.22,.75,.22,1)`. Keep the stroke for focus, expanded disclosures and the current page or section. Use the high-contrast focus outline as a second keyboard cue.
+
+## Mega Menu — Industrial Navigation
+
+The former narrow dropdowns are superseded. Center the Dark panel under the header. Use Paper text, a neutral outline, a 3 px Accent top border, square corners and a functional shadow of `0 12px 30px` using 24% Dark mixed with transparency. The panel spans `min(740px, calc(100vw - 48px))`, with two columns, an 18 px column gap and 25/29/28 px top, horizontal and bottom padding. Use the numbered green eyebrow, section heading, «Увесь розділ» link and thin internal separators. At 820 px and below, use inline, single-column disclosures inside the scrollable mobile menu.
+
+Use the following licensed local assets from the icon inventory. Put the symbols in 34 px slots with 13 px spacing on desktop, and in 25 px slots with 10 px spacing on mobile. Use Accent strokes. The inlined mixer uses Dark for its existing wheel fills.
+
+| Navigation items | Active asset | License |
+| --- | --- | --- |
+| River sand, crushed stone, screenings, expanded clay, cold asphalt, Big Bag packaging and pickup | `assets/icons/tabler/package.svg` | MIT |
+| Concrete | `assets/icons/openclipart/cement-truck.svg` | CC0 |
+| Section disclosures | `assets/icons/tabler/chevron-down.svg` | MIT |
+| Delivery and machinery items | Awaiting approved icons. Show the item label and arrow. | — |
+
+Use the text arrow «→» as a decorative indicator. On item hover or keyboard focus, show it over 220 ms from opacity 0 and −5 px to opacity 1 and no offset. Use a 7% Paper tint over Dark for the row and 21% Paper over Dark for separators. Desktop rows are at least 64 px high with 14 × 9 px padding.
+
+Open the panel with a 240 ms fade and 7 px downward entrance using the Signal Stroke easing. Rotate the disclosure chevron 180°. On a fine pointer, wait 130 ms before closing a hovered panel as the pointer leaves. Native disclosures support keyboard and click or tap. With JavaScript, only one opens at a time, Escape closes it, outside clicks dismiss it and moving focus beyond it closes it. Links retain their ordinary page destinations.
+
+### Motion — Smart Scroll
+
+The shared header uses sticky positioning and `.is-hidden` translates it by `-105%` without changing document spacing. Its transition is 360 ms with the Signal Stroke easing. `catalog.js` samples scroll via a passive listener and one requestAnimationFrame per update. Accumulate displacement until direction changes. Reveal after more than 9 px upward. Hide after more than 12 px downward once past 90 px. Keep the header visible through the first 18 px and retain its last state when scrolling stops.
+
+Start visible, close desktop hover panels when hiding and keep the header visible while it contains visible keyboard focus or the mobile menu is open. Reconcile visibility after an anchor change, resize or history restoration. Reduced motion uses immediate state changes. Native disclosures and their destinations are available without JavaScript. Header markup and section data are rendered by `scripts/build.mjs`.
+
+## Motion
+
+Retain the layered Grid Signal entrance on the homepage and the existing view transitions, photo reveals, and catalog FLIP motion. Preserve usable HTML without animation and the `prefers-reduced-motion` fallback. The ordering disclosure uses native behavior and a switched chevron with no added animation timeline.
+
+## Homepage Hero — Industrial Panorama
+
+**Approved direction.** Use a continuous dark industrial scene with left-aligned type and a real text and action layer. The existing homepage wordmark and navigation take Paper text on the same Dark surface as the hero. The header uses the Accent primary request action. Interior pages retain their light header.
+
+**Composition.** The three-line Manrope headline uses `clamp(2.65rem, 6vw, 6.25rem)`. Its period and the line above the IBM Plex Sans eyebrow use Accent. The supporting copy and CTA labels are unchanged. The primary CTA uses Accent with Ink text, and the secondary uses the existing inverse outline.
+
+**Image treatment.** The supplied plant and transparent mixer illustrations share the same frame and aspect ratio. Use the responsive `panorama-plant-{760,1200,1800}.webp` and `panorama-mixer-{760,1200,1800}.webp` assets. The monochrome plant stays fixed and establishes the figure dimensions. The mixer keeps its transparency and original green emblem, and loads at high priority. The scene uses the existing horizontal and vertical masks to blend into the dark hero. On desktop the left edge reaches full opacity at 24% of the frame, the rightmost 5% fades out, and top and bottom fades soften the boundary. The mist is a decorative Paper-colored radial gradient between the plant and mixer.
+
+**Square graphic.** An approved, reusable Industrial Green graphic for selected industrial heroes or promotions. Use sharp 8 px squares on a 44 px grid. The decorative SVG is non-interactive and hidden from assistive technology. On desktop it occupies up to 36% of the hero width in the upper right, with a diagonal mask. On mobile it occupies a smaller area beside the truck.
+
+| Hero token | Desktop | Tablet, 761–1000 px | Mobile, up to 760 px |
+| --- | --- | --- | --- |
+| `--panorama-height` | `clamp(580px, 83svh, 880px)` | `clamp(690px, 73vw, 750px)` | `0px`, content determines height |
+| `--panorama-image-width` | `min(74%, 1700px)` | `78%` | `100%` |
+| `--panorama-grid-opacity` | `.42` | `.30` | `.26` |
+
+The desktop content column is up to 650 px wide and overlaps the faded edge of the right-hand image. On tablets the truck is lowered to keep the controls clear of its branding. On mobile the truck follows the text and buttons in normal document flow, and the existing narrow-screen button stacking applies.
+
+### Approved hero entrance animation — Grid Signal with independent mixer drive
+
+This layered entrance supersedes the three-panel reveal and the single-image Grid Signal entrance. Replace it only with explicit design approval. The plant remains static throughout. The animated tracks share `--signal-ease: cubic-bezier(.22,.75,.22,1)` and use fill mode `both` during the 1.5-second entrance.
+
+| Track | Duration | Keyframes |
+| --- | --- | --- |
+| `signalSquare` | 480 ms per square | Opacity 0 and scale .6 at start, opacity 1 and scale 1 at 50%, then scale 1 at rest. Each square starts at `--col × 32ms + --row × 27ms`. |
+| `mixerDrive` | 1500 ms | The mixer starts with opacity 0 and a left offset of `clamp(26px, 5vw, 84px)` through 12%. It reaches opacity .85 at 48% and settles at full opacity and its original position. |
+| `mixerMist` | 1500 ms | The mist fades from opacity 0 at 8% to .75 at 32% and back to 0 at the end. |
+| `copyIn` | 650 ms | Opacity .78 and translateY(8px) to opacity 1 and no translation, with heading, copy, and actions moving together. |
+
+`catalog.js` measures the existing SVG and clones the 8 px square into its 44 px grid, using the zero-based `--col` and `--row` positions. The prototype specifies per-square resting opacity `min(.84, .28 + col × .065 + row × .04)`. Production squares end at opacity 1 inside the existing group opacity and mask so the restored static pattern has exactly its approved intensity and geometry. The generated markup in `scripts/build.mjs` retains that static pattern as the no-script and reduced-motion state. `style.css` applies the keyframes only while `.grid-signal-enter` is present.
+
+The entrance starts once per new homepage visit after both image layers decode, with no scroll, resize, or hover replay. During decoding, the copy and actions are interactive in their opening position. If either image is still not ready after 1200 ms, the entrance is skipped and the static composition is restored. Back and Forward restoration keep the final state. A new homepage arrival skips the incoming native snapshot when Grid Signal is eligible, so the two entrances do not compete. Other site transitions stay active. Reduced motion, blocked JavaScript, and failed image initialization retain the static hero and usable links. The transient square nodes are discarded after the entrance.
+
+## Governance
+
+Read this document before touching visual components. Reuse the approved tokens, fonts, icons, and components. Propose new icon sets or visual tokens before introducing them. Update this document when an approved decision changes, and mark proposals and missing assets separately from active implementations.

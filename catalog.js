@@ -11,14 +11,34 @@ function required(selector, type) {
   return element;
 }
 
+const header = required('.site-header', HTMLElement);
 const navigation = required('#main-nav', HTMLElement);
 const menuToggle = required('.menu-toggle', HTMLButtonElement);
 const menus = [...navigation.querySelectorAll('details')];
+const mobileNavigation = matchMedia('(max-width: 820px)');
+const hoverNavigation = matchMedia('(hover: hover) and (pointer: fine)');
+/** @type {HTMLDetailsElement|null} */
+let activeMenu = null;
+let menuPinned = false;
+/** @type {ReturnType<typeof setTimeout>|undefined} */
+let closeTimer;
+
+/** @param {HTMLDetailsElement|null} next */
+function showMenu(next, pinned = false) {
+  clearTimeout(closeTimer);
+  for (const menu of menus) {
+    menu.open = menu === next;
+    menu.querySelector('summary').setAttribute('aria-expanded', String(menu.open));
+  }
+  activeMenu = next;
+  menuPinned = pinned;
+}
 
 function setMobileMenu(open) {
   menuToggle.setAttribute('aria-expanded', String(open));
   navigation.classList.toggle('open', open);
-  if (!open) menus.forEach((menu) => { menu.open = false; });
+  if (open) header.classList.remove('is-hidden');
+  else showMenu(null);
 }
 
 menuToggle.addEventListener('click', () => {
@@ -26,24 +46,104 @@ menuToggle.addEventListener('click', () => {
 });
 
 for (const menu of menus) {
-  menu.querySelector('summary').addEventListener('click', () => {
-    menus.forEach((other) => { if (other !== menu) other.open = false; });
+  const trigger = menu.querySelector('summary');
+  trigger.addEventListener('click', (event) => {
+    event.preventDefault();
+    const transientHover = !mobileNavigation.matches && !menuPinned && event.detail > 0;
+    showMenu(activeMenu !== menu || transientHover ? menu : null, true);
+  });
+  menu.addEventListener('pointerenter', (event) => {
+    if (mobileNavigation.matches || !hoverNavigation.matches || event.pointerType === 'touch') return;
+    if (activeMenu !== menu && activeMenu?.querySelector('.submenu :focus-visible')) return;
+    if (activeMenu === menu) clearTimeout(closeTimer);
+    else showMenu(menu);
+  });
+  menu.addEventListener('pointerleave', () => {
+    if (activeMenu !== menu || menuPinned) return;
+    closeTimer = setTimeout(() => {
+      if (activeMenu === menu && !menu.contains(document.activeElement)) showMenu(null);
+    }, 130);
+  });
+  menu.addEventListener('focusout', (event) => {
+    if (activeMenu === menu && !menu.contains(/** @type {Node|null} */ (event.relatedTarget))) showMenu(null);
   });
 }
 document.addEventListener('click', (event) => {
-  if (event.target instanceof Element && !event.target.closest('.head-inner')) setMobileMenu(false);
+  if (event.target instanceof Node && !header.contains(event.target)) setMobileMenu(false);
 });
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  const expandedMenu = menus.find((menu) => menu.open);
-  if (expandedMenu) {
-    expandedMenu.open = false;
-    expandedMenu.querySelector('summary').focus();
+  if (activeMenu) {
+    const trigger = activeMenu.querySelector('summary');
+    showMenu(null);
+    if (header.contains(document.activeElement)) trigger.focus();
   } else if (navigation.classList.contains('open')) {
     setMobileMenu(false);
     menuToggle.focus();
   }
 });
+navigation.addEventListener('click', (event) => {
+  if (!navigation.classList.contains('open') || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (event.target instanceof Element && event.target.closest('a[href]')) setMobileMenu(false);
+});
+navigation.addEventListener('focusout', (event) => {
+  if (navigation.classList.contains('open') && !header.contains(/** @type {Node|null} */ (event.relatedTarget))) {
+    setMobileMenu(false);
+  }
+});
+header.classList.add('nav-ready');
+menuToggle.hidden = false;
+showMenu(null);
+
+let previousScroll = Math.max(0, window.scrollY);
+let direction = 0;
+let travel = 0;
+let scrollFrame = 0;
+
+function revealHeader() {
+  header.classList.remove('is-hidden');
+  previousScroll = Math.max(0, window.scrollY);
+  direction = 0;
+  travel = 0;
+}
+
+function updateHeader() {
+  scrollFrame = 0;
+  const position = Math.max(0, window.scrollY);
+  const delta = position - previousScroll;
+  previousScroll = position;
+  if (position <= 18 || header.querySelector(':focus-visible') || navigation.classList.contains('open')) {
+    revealHeader();
+    return;
+  }
+  if (!delta) return;
+
+  const nextDirection = Math.sign(delta);
+  if (direction !== nextDirection) {
+    direction = nextDirection;
+    travel = 0;
+  }
+  travel += Math.abs(delta);
+  if (direction < 0 && travel > 9) header.classList.remove('is-hidden');
+  if (direction > 0 && position > 90 && travel > 12 && !header.classList.contains('is-hidden')) {
+    if (header.contains(document.activeElement) && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (activeMenu) showMenu(null);
+    header.classList.add('is-hidden');
+  }
+}
+
+window.addEventListener('scroll', () => {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(updateHeader);
+}, {passive: true});
+header.addEventListener('focusin', revealHeader);
+window.addEventListener('pageshow', revealHeader);
+window.addEventListener('hashchange', revealHeader);
+window.addEventListener('resize', revealHeader, {passive: true});
+mobileNavigation.addEventListener('change', () => {
+  setMobileMenu(mobileNavigation.matches && navigation.contains(document.activeElement));
+  revealHeader();
+});
+
 required('.skip', HTMLAnchorElement).addEventListener('click', (event) => {
   event.preventDefault();
   const content = required('#main', HTMLElement);
@@ -56,33 +156,54 @@ const canAnimate = typeof Element.prototype.animate === 'function';
 const actuator = 'cubic-bezier(.22,.72,.24,1)';
 const motionEnabled = () => canAnimate && !motionPreference.matches;
 
-const hero = document.querySelector('.hero-shutter');
-const heroImage = hero?.querySelector('img');
-if (hero && heroImage) {
-  const imageReady = heroImage.decode?.().then(() => true, () => false) ?? Promise.resolve(true);
+const hero = document.querySelector('.hero');
+const heroTruck = hero?.querySelector('.hero-truck');
+const heroPlant = hero?.querySelector('.hero-plant');
+const visit = performance.getEntriesByType('navigation')[0];
+const shouldPlaySignal = heroTruck?.decode && heroPlant?.decode && !motionPreference.matches &&
+  !(visit instanceof PerformanceNavigationTiming && visit.type === 'back_forward');
 
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(async ([entry]) => {
-      if (entry.intersectionRatio === 0) {
-        hero.classList.remove('shutter-ready');
-      } else if (entry.intersectionRatio >= 0.15 && await imageReady && motionEnabled()) {
-        const bounds = hero.getBoundingClientRect();
-        if (bounds.bottom > 0 && bounds.top < innerHeight) hero.classList.add('shutter-ready');
+if (shouldPlaySignal) {
+  const pending = 'grid-signal-pending';
+  hero.classList.add(pending);
+  const readinessTimeout = setTimeout(() => hero.classList.remove(pending), 1200);
+
+  Promise.all([heroTruck.decode(), heroPlant.decode()]).then(() => {
+    if (!hero.classList.contains(pending) || motionPreference.matches || hero.getBoundingClientRect().bottom <= 0) return;
+
+    const pattern = hero.querySelector('.hero-grid-pattern');
+    const grid = pattern.querySelector('.hero-signal-grid');
+    const tile = pattern.querySelector('pattern');
+    const square = tile.querySelector('rect');
+    const {width, height} = pattern.getBoundingClientRect();
+    const stepX = Number(tile.getAttribute('width'));
+    const stepY = Number(tile.getAttribute('height'));
+    const originX = Number(square.getAttribute('x'));
+    const originY = Number(square.getAttribute('y'));
+    const squares = document.createDocumentFragment();
+
+    for (let row = 0; row * stepY + originY < height; row++) {
+      for (let col = 0; col * stepX + originX < width; col++) {
+        const cell = square.cloneNode(false);
+        cell.setAttribute('x', String(col * stepX + originX));
+        cell.setAttribute('y', String(row * stepY + originY));
+        cell.style.setProperty('--col', String(col));
+        cell.style.setProperty('--row', String(row));
+        squares.append(cell);
       }
-    }, {threshold: [0, 0.15]});
+    }
 
-    observer.observe(hero);
-    window.addEventListener('pageshow', (event) => {
-      if (!event.persisted) return;
-      hero.classList.remove('shutter-ready');
-      observer.unobserve(hero);
-      observer.observe(hero);
-    });
-  } else {
-    imageReady.then((ready) => {
-      if (ready && motionEnabled()) hero.classList.add('shutter-ready');
-    });
-  }
+    const finish = () => {
+      hero.classList.remove('grid-signal-enter');
+      grid.replaceChildren();
+    };
+    grid.append(squares);
+    setTimeout(finish, 1600);
+    hero.classList.add('grid-signal-enter');
+  }).catch(() => {}).finally(() => {
+    clearTimeout(readinessTimeout);
+    hero.classList.remove(pending);
+  });
 }
 
 // Native navigation owns history. Only the matching photo joins the existing gate.
@@ -90,6 +211,8 @@ function nameProductPhoto(event, otherUrl) {
   if (!event.viewTransition) return;
   // The browser can cancel an outgoing snapshot if the destination opts out.
   event.viewTransition.ready.catch(() => {});
+  event.viewTransition.finished.catch(() => {});
+  event.viewTransition.updateCallbackDone.catch(() => {});
   if (!otherUrl || !motionEnabled()) return;
   const otherPath = new URL(otherUrl).pathname;
   const detail = document.querySelector('[data-product-detail]');
@@ -109,6 +232,45 @@ function nameProductPhoto(event, otherUrl) {
 window.addEventListener('pageswap', (event) => {
   nameProductPhoto(event, event.activation?.entry.url);
 });
+
+for (const image of document.querySelectorAll('.material-shot-loose img')) {
+  if (!(image instanceof HTMLImageElement)) continue;
+  const prepare = async () => {
+    if (!image.naturalWidth) return;
+    try {
+      await image.decode?.();
+      image.closest('.material-reveal').classList.add('material-reveal-ready');
+    } catch {
+      // Keep the packaged image if the secondary asset fails to decode.
+    }
+  };
+  if (image.complete) prepare();
+  else image.addEventListener('load', prepare, {once:true});
+}
+
+const fraction = document.querySelector('.product-fraction select');
+if (fraction instanceof HTMLSelectElement) {
+  const inquiry = required('[data-variant-inquiry]', HTMLAnchorElement);
+  const images = [...document.querySelectorAll('[data-fraction-media]')];
+
+  function syncFraction() {
+    const option = fraction.selectedOptions[0];
+    inquiry.href = option.dataset.inquiry;
+    images.forEach((pair) => pair.toggleAttribute('hidden', pair.getAttribute('data-fraction-media') !== option.value));
+  }
+  function restoreFraction() {
+    const saved = history.state?.materialFraction;
+    if ([...fraction.options].some(option => option.value === saved)) fraction.value = saved;
+    syncFraction();
+  }
+  fraction.addEventListener('change', () => {
+    history.replaceState({...history.state, materialFraction: fraction.value}, '');
+    syncFraction();
+  });
+  window.addEventListener('pageshow', restoreFraction);
+  restoreFraction();
+  fraction.closest('.product-fraction').removeAttribute('hidden');
+}
 
 for (const catalog of document.querySelectorAll('[data-catalog]')) {
   const search = catalog.querySelector('input');
@@ -212,6 +374,8 @@ for (const catalog of document.querySelectorAll('[data-catalog]')) {
 
 window.addEventListener('pagereveal', (event) => {
   nameProductPhoto(event, window.navigation?.activation?.from?.url);
+  // A new homepage visit uses the intro instead of the navigation snapshot.
+  if (shouldPlaySignal && !motionPreference.matches) event.viewTransition?.skipTransition();
 });
 
 if ('IntersectionObserver' in window && !motionPreference.matches) {
@@ -286,18 +450,53 @@ if (form instanceof HTMLFormElement) {
   const preview = required('#message-preview', HTMLElement);
   const output = required('#message-output', HTMLTextAreaElement);
   const sms = required('#open-sms', HTMLAnchorElement);
-  const smsAddress = sms.getAttribute('href');
+  const productContacts = JSON.parse(form.dataset.productContacts || '{}');
+  const productKey = params.get('product');
+  const product = Object.hasOwn(productContacts, productKey) ? productContacts[productKey] : null;
   const status = required('#form-status', HTMLElement);
 
-  if ([...topic.options].some(({value}) => value === params.get('topic'))) topic.value = params.get('topic');
-  if (params.get('item')) message.value = `Цікавить: ${params.get('item').slice(0, 140)}.\n`;
+  const selectedTopic = product?.topic || params.get('topic');
+  if ([...topic.options].some(({value}) => value === selectedTopic)) topic.value = selectedTopic;
+  const item = product?.title || params.get('item');
+  if (item) message.value = `Цікавить: ${item.slice(0, 140)}.\n`;
   form.hidden = false;
+  const details = form.closest('details');
+  if (details && (item || [...topic.options].some(({value}) => value === selectedTopic))) {
+    details.open = true;
+    if (item && location.hash === '#inquiry') {
+      requestAnimationFrame(() => details.scrollIntoView({behavior:'instant', block:'start'}));
+    }
+  }
 
-  form.addEventListener('input', () => {
+  function updateSms(includeText = false) {
+    const selected = topic.selectedOptions[0];
+    sms.href = selected.dataset.sms;
+    if (!includeText) return;
+
+    output.value = [
+      selected.textContent,
+      `Ім’я: ${name.value.trim()}`,
+      `Телефон: ${phone.value.trim()}`,
+      message.value.trim(),
+    ].filter(Boolean).join('\n');
+
+    const separator = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?';
+    sms.href += separator + 'body=' + encodeURIComponent(output.value);
+  }
+
+  updateSms();
+  topic.addEventListener('change', () => {
+    updateSms(!preview.hidden);
+    status.textContent = preview.hidden ? '' : 'Текст і номер отримувача оновлено.';
+  });
+
+  form.addEventListener('input', (event) => {
+    if (event.target === topic) return;
     name.setCustomValidity('');
     phone.setCustomValidity('');
     preview.hidden = true;
     status.textContent = '';
+    updateSms();
   });
 
   form.addEventListener('submit', (event) => {
@@ -307,15 +506,7 @@ if (form instanceof HTMLFormElement) {
     phone.setCustomValidity(/^[+\d\s().-]+$/.test(phone.value) && digits.length >= 9 && digits.length <= 15 ? '' : 'Перевірте номер телефону. Він має містити від 9 до 15 цифр.');
     if (!form.reportValidity()) return;
 
-    output.value = [
-      topic.selectedOptions[0].textContent,
-      `Ім’я: ${name.value.trim()}`,
-      `Телефон: ${phone.value.trim()}`,
-      message.value.trim(),
-    ].filter(Boolean).join('\n');
-
-    const separator = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?';
-    sms.href = smsAddress + separator + 'body=' + encodeURIComponent(output.value);
+    updateSms(true);
     preview.hidden = false;
     status.textContent = 'Текст підготовлено. Тепер відкрийте SMS або скопіюйте повідомлення.';
   });

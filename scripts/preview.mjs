@@ -6,7 +6,7 @@ import { company } from '../src/content.mjs';
 
 const root = process.cwd();
 const base = new URL(company.url).pathname;
-const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.xml':'application/xml','.txt':'text/plain; charset=utf-8'};
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.xml':'application/xml','.txt':'text/plain; charset=utf-8'};
 
 createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;

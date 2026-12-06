@@ -1,0 +1,166 @@
+.concrete-division { max-width: 1800px; margin-inline: auto; }
+.landscape-frame { position: relative; }
+.landscape-scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-margin-top: var(--header-height); }
+.landscape-scene { position: relative; min-width: 780px; aspect-ratio: 1942 / 810; isolation: isolate; }
+.landscape-image { display: block; width: 100%; height: auto; }
+.landscape-heading {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 54%;
+  padding: clamp(14px, 2.2vw, 40px) 25px clamp(18px, 2.2vw, 40px) 5%;
+  background: linear-gradient(90deg, var(--concrete) 0%, var(--concrete) 65%, transparent);
+  clip-path: polygon(0 0, 100% 0, 92% 78%, 0 100%);
+}
+.landscape-heading::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6%;
+  height: 75%;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.landscape-heading h1 { font-size: clamp(40px, 4.7vw, 84px); margin: 0; line-height: 1; letter-spacing: -.055em; }
+.landscape-heading p { margin: .45rem 0 0; }
+.landscape-controls, .landscape-controls svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.landscape-controls polygon {
+  pointer-events: all;
+  cursor: pointer;
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: fill 320ms var(--nav-ease), stroke 320ms var(--nav-ease);
+}
+.landscape-controls polygon.is-active { fill: #92BA4018; stroke: #B7DF68; }
+.landscape-pin {
+  position: absolute;
+  z-index: 1;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 2.85vw, 54px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  color: var(--paper);
+  background: transparent;
+  font-size: clamp(20px, 1.6vw, 29px);
+  font-weight: 750;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: scale 320ms var(--nav-ease);
+}
+.landscape-pin span {
+  display: grid;
+  place-items: center;
+  width: clamp(26px, 2.1vw, 39px);
+  aspect-ratio: 1;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 72%, var(--ink));
+  box-shadow: 0 2px 6px #0005;
+  transition: background-color 320ms var(--nav-ease);
+}
+.landscape-pin:focus-visible { outline: none; }
+.landscape-pin:focus-visible span { outline: 2px solid var(--ink); outline-offset: 3px; }
+.landscape-pin.is-active { scale: 1.18; z-index: 2; }
+.landscape-pin.is-active span { background: var(--accent); color: var(--ink); }
+.landscape-pin::after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border: 1px solid #E8FFC5;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.landscape-scene.is-pulsing .landscape-pin::after { animation: landscape-pulse 2800ms var(--delay) infinite; }
+@keyframes landscape-pulse {
+  0%, 100% { transform: scale(.8); opacity: 0; }
+  25% { opacity: .9; }
+  80% { transform: scale(1.8); opacity: 0; }
+}
+.landscape-tip {
+  position: absolute;
+  z-index: 4;
+  inset: 0 auto auto 0;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 24px));
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border-left: 4px solid var(--accent);
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity 220ms var(--nav-ease), translate 320ms var(--nav-ease);
+  font-weight: 750;
+}
+.landscape-tip.is-active { opacity: 1; translate: 0; }
+.landscape-motion {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--paper);
+  background: color-mix(in srgb, var(--ink) 85%, transparent);
+  border: 1px solid var(--paper);
+  transition: opacity 240ms var(--nav-ease);
+}
+.landscape-motion span {
+  width: 12px;
+  height: 14px;
+  border-inline: 3px solid currentColor;
+}
+.landscape-motion[aria-pressed="true"] span {
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .landscape-frame:not(:hover) .landscape-motion:not(:focus-visible) { opacity: .35; }
+}
+.landscape-swipe { display: none; color: var(--muted); padding-block: 10px 0; }
+.precast-catalog { padding-block: clamp(1.75rem, 4vw, 4rem); scroll-margin-top: var(--header-height); }
+.precast-catalog h2 { margin-bottom: .5rem; }
+.precast-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.precast-card img { object-fit: contain; background: white; }
+.precast-card:is(:target, .is-active) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--paper)); }
+.precast-body { padding: clamp(10px, 1.4vw, 22px); flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+.precast-body h3 { margin: 0; font-size: clamp(1rem, 1.6vw, 1.4rem); }
+.precast-specs {
+  width: 100%;
+  margin: .8rem 0 1rem;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .9rem;
+  line-height: 1.35;
+}
+.precast-specs tr { border-block: 1px solid var(--rule); }
+.precast-specs th, .precast-specs td { padding: .5rem 0; vertical-align: top; }
+.precast-specs th { width: 42%; padding-right: .55rem; font-weight: 650; color: var(--muted); }
+.precast-body > a { margin-top: auto; font-weight: 700; text-underline-offset: .2em; }
+@media (max-width: 1000px) {
+  .precast-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 779px) {
+  .landscape-swipe { display: block; }
+}
+@media (max-width: 540px) {
+  .precast-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landscape-scene.is-pulsing .landscape-pin::after { animation: none; }
+  .landscape-pin, .landscape-pin span, .landscape-controls polygon, .landscape-tip, .landscape-motion { transition: none; }
+}

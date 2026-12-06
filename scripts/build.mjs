@@ -1,3 +1,4 @@
+import { landscapeRegions, precastFamilies } from '../src/precast.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -7,7 +8,10 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&am
 const e = escape;
 const sitePath = new URL(company.url).pathname;
 const logo = company.logo;
-const assetUrls = Object.fromEntries(await Promise.all(['style.css', 'catalog.js', 'location-map.js', logo].map(async (file) => {
+const concreteRoute = 'materials/concrete/';
+const orderRoute = concreteRoute + 'order/';
+const precastRoute = concreteRoute + 'zbv/';
+const assetUrls = Object.fromEntries(await Promise.all(['style.css', 'catalog.js', 'location-map.js', 'concrete.js', 'assets/precast/catalog.css', logo].map(async (file) => {
   const revision = createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 12);
   return [file, `${file}?v=${revision}`];
 })));
@@ -21,7 +25,7 @@ function contact(topic, item = '', product = '') {
   const params = new URLSearchParams({topic});
   if (item) params.set('item', item);
   if (product) params.set('product', product);
-  return `contacts/?${params}#inquiry`;
+  return `${topic === 'concrete' ? orderRoute : 'contacts/'}?${params}#inquiry`;
 }
 const productInquiry = (topic, item, fraction) => contact(
   item.topic || topic, fraction ? `${item.title} (${fraction})` : item.title, item.contact ? item.slug : '',
@@ -29,10 +33,11 @@ const productInquiry = (topic, item, fraction) => contact(
 const inquiryContacts = Object.fromEntries(catalogs.materials.filter((item) => item.contact)
   .map((item) => [item.slug, {title:item.title, topic:item.topic, ...resolveProductContact(item)}]));
 const dedicatedContacts = Object.values(inquiryContacts);
+const concreteContact = inquiryContacts.concrete;
 const smsByTopic = new Map(dedicatedContacts.map((contact) => [contact.topic,contact.sms]));
 const orderingContacts = [
   {title:'Матеріали та послуги', description:'Пісок, щебінь, керамзит, доставка та інші послуги.', industrialIcon:'assets/icons/tabler/package.svg', destination:company},
-  {title:inquiryTopics.concrete, description:'Консультація, розрахунок вартості та замовлення бетону.', industrialIcon:'assets/icons/openclipart/cement-truck.svg', destination:dedicatedContacts.find(({topic}) => topic === 'concrete')},
+  {title:inquiryTopics.concrete, description:'Консультація, розрахунок вартості та замовлення бетону.', industrialIcon:'assets/icons/openclipart/cement-truck.svg', destination:concreteContact},
 ];
 const interfaceIcons = Object.fromEntries(await Promise.all(['phone','message-circle','chevron-down','copy','arrow-left','arrow-right','arrow-up-right'].map(async (name) => {
   const svg = await readFile(`assets/icons/tabler/${name}.svg`, 'utf8');
@@ -74,7 +79,7 @@ const band = (title, text, topic, item) => `<section class="call-band"><div clas
 const footerLinks = [['materials/','Матеріали'],['services/','Послуги'],['equipment/','Техніка'],['projects/','Проєкти'],['about/','Про компанію'],['careers/','Кар’єра'],['contacts/','Контакти'],['privacy/','Конфіденційність']];
 const navLink = (url, label) => `<a href="${url}">${label}</a>`;
 const navSections = ['materials','services','equipment'];
-const navPages = [['projects/','Проєкти'],['about/','Компанія'],['contacts/','Контакти']];
+const navPages = [['projects/','Проекти'],['about/','Компанія'],['contacts/','Контакти']];
 const navigationIcons = {
   sand: {asset:'icon-pantry/sand-pile.svg', concept:'Fine-grained sand mound'},
   'crushed-stone': {asset:'lucide/stone.svg', concept:'Angular rock'},
@@ -108,7 +113,7 @@ function menu(key, index, route) {
   const section = key+'/';
   const name = sections[key].nav;
   return `<details class="dropdown" name="nav-sections">
-    <summary class="navlink" aria-controls="nav-${key}"${route.startsWith(section) ? ' data-current' : ''}>${wipe(name)}${interfaceIcon('chevron-down')}</summary>
+    <summary class="navlink" aria-controls="nav-${key}"${route.startsWith(section) && !route.startsWith(concreteRoute) ? ' data-current' : ''}>${wipe(name)}${interfaceIcon('chevron-down')}</summary>
     <div class="submenu" id="nav-${key}">
       <div class="submenu-heading">
         <div><p class="submenu-eyebrow">0${index + 1} / НАПРЯМ</p><p class="submenu-title">${e(name)}</p></div>
@@ -127,8 +132,12 @@ function menu(key, index, route) {
   </details>`;
 }
 
-function shell({route, title, description, body, image = 'truck', noindex = false}) {
+function shell({route, title, description, body, image = 'truck', noindex = false, redirect}) {
   const canonical = company.url + route;
+  const isConcrete = route.startsWith(concreteRoute);
+  const destination = isConcrete ? concreteContact : company;
+  const request = isConcrete ? contact('concrete') : 'contacts/#inquiry';
+  const pageLink = (url,label) => `<a class="navlink" href="${url}"${currentAttribute(url,route)}>${wipe(label)}</a>`;
   const schema = route ? '' : `<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Organization',name:company.name,url:company.url,logo:new URL(logo, company.url).href,telephone:'+380505110506',image:company.url+'assets/truck.webp'})}</script>`;
   return `<!doctype html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -138,18 +147,18 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:type" content="website"><meta property="og:locale" content="uk_UA">
 <meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}">
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${company.url}assets/${image}.webp">
-<link rel="icon" href="${assetUrls[logo]}" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="${assetUrls['style.css']}"><script src="${assetUrls['catalog.js']}" defer></script>${schema}
+<link rel="icon" href="${assetUrls[logo]}" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="${assetUrls['style.css']}">${route === concreteRoute ? `<link rel="stylesheet" href="${assetUrls['assets/precast/catalog.css']}"><script src="${assetUrls['concrete.js']}" defer></script>` : ''}${redirect ? `<meta http-equiv="refresh" content="0;url=${e(redirect)}">` : ''}<script src="${assetUrls['catalog.js']}" defer></script>${schema}
 </head><body>
 <a class="skip" href="${canonical}#main">До основного вмісту</a>
 <header class="site-header${route ? '' : ' site-header-panorama'}"><div class="wrap head-inner">${brand(49)}
-<a class="mobile-call" href="${company.tel}">Дзвінок</a>
+<a class="mobile-call" href="${destination.tel}" aria-label="Зателефонувати ${destination.phone}">Дзвінок</a>
 <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" hidden>Меню</button>
 <nav id="main-nav" aria-label="Основна навігація">
-${navSections.map((key,index) => menu(key,index,route)).join('')}
-${navPages.map(([url,label]) => `<a class="navlink" href="${url}"${currentAttribute(url,route)}>${wipe(label)}</a>`).join('')}
-<div class="mobile-nav-actions">${phone()}${button('contacts/#inquiry','Запит','accent')}</div>
+${navSections.map((key,index) => menu(key,index,route) + (index === 0 ? pageLink(concreteRoute, 'Бетон') : '')).join('')}
+${navPages.map(([url,label]) => pageLink(url,label)).join('')}
+<div class="mobile-nav-actions">${phone(destination)}${button(request,'Запит','accent')}</div>
 </nav>
-<div class="head-actions">${phone()}${button('contacts/#inquiry','Запит','accent')}</div>
+<div class="head-actions">${phone(destination)}${button(request,'Запит','accent')}</div>
 </div></header>
 <main id="main" tabindex="-1">${body}</main>
 <footer class="site-footer"><div class="wrap footer-grid"><div>${brand(34)}<p>Продаж будівельних матеріалів.<br>Доставка та самовивіз.</p></div>
@@ -332,6 +341,51 @@ ${item.media.map(({asset,bagAlt,looseAlt},index) => `<div class="product-illustr
 
 const galleryImageSizes = '(max-width: 760px) calc(50vw - 23px), (max-width: 1210px) calc(50vw - 39px), (max-width: 1539px) calc(50vw - 57px), 713px';
 
+const concreteProduct = catalogs.materials.find(({slug}) => slug === 'concrete');
+const concreteIntro = 'Товарний бетон та залізобетонні вироби.';
+const concreteInquiry = contact('concrete', 'Товарний бетон');
+const landscapeLabels = new Map(precastFamilies.map(([id,name]) => [id, name]));
+landscapeLabels.set('truck', 'Товарний бетон');
+
+function concreteLandscape() {
+  const shapes = landscapeRegions.map(([id,,,points]) => `<polygon data-object="${id}" points="${points}"/>`).join('');
+  const pins = landscapeRegions.map(([id,x,y], index) => {
+    const name = landscapeLabels.get(id);
+    const href = id === 'truck' ? concreteInquiry : concreteRoute + '#precast-' + id;
+    const style = `--x:${x / 1942 * 100}%;--y:${y / 810 * 100}%;--delay:${index * 170}ms`;
+    return `<a class="landscape-pin" style="${style}" data-object="${id}" data-label="${e(name)}" href="${e(href)}" aria-label="${e(name)}"><span aria-hidden="true">+</span></a>`;
+  }).join('');
+  const cards = precastFamilies.map(([id,name,description]) => `<article class="material-card precast-card" id="precast-${id}" data-card="${id}" tabindex="-1" aria-labelledby="precast-title-${id}">
+    <div class="material-image"><img src="assets/precast/${id}.webp" width="362" height="362" alt="" loading="lazy" decoding="async"></div>
+    <div class="material-body precast-body"><h3 id="precast-title-${id}">${e(name)}</h3>
+    <table class="precast-specs" aria-labelledby="precast-title-${id}">
+      <tr><th scope="row">Види виробів</th><td>${e(description)}</td></tr>
+      <tr><th scope="row">Розміри й наявність</th><td>За запитом</td></tr>
+    </table>
+    <a href="${e(contact('concrete', name))}" aria-label="${e('Підготувати запит: '+name)}">Підготувати запит</a></div>
+  </article>`).join('');
+  return `<section class="concrete-division" data-landscape aria-labelledby="concrete-title">
+  <div class="landscape-frame">
+    <div class="landscape-scroll" id="landscape" tabindex="0" role="region" aria-label="Панорама бетонних виробів">
+      <div class="landscape-scene">
+        <img class="landscape-image" src="assets/precast/landscape-1440.webp" srcset="assets/precast/landscape-960.webp 960w, assets/precast/landscape-1440.webp 1440w, assets/precast/landscape-1942.webp 1942w" sizes="(max-width: 780px) 780px, (max-width: 1800px) 100vw, 1800px" width="1942" height="810" alt="Ілюстративна панорама бетонних конструкцій і бетоновоза" fetchpriority="high" decoding="async">
+        <header class="landscape-heading"><h1 id="concrete-title">Бетон</h1><p>${concreteIntro}</p></header>
+        <div class="landscape-controls">
+          <svg viewBox="0 0 1942 810" preserveAspectRatio="none" aria-hidden="true" hidden>${shapes}</svg>
+          ${pins}<div class="landscape-tip" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <button class="landscape-motion" type="button" aria-label="Призупинити пульсацію" title="Призупинити пульсацію" aria-pressed="false" hidden><span aria-hidden="true"></span></button>
+  </div>
+  <p class="wrap landscape-swipe">Гортайте панораму ліворуч або праворуч ↔</p>
+  <section class="wrap precast-catalog" id="precast-catalog">
+    <h2>Залізобетонні вироби</h2>
+    <p class="notice">Ілюстративна панорама. Перелік категорій попередній.</p>
+    <div class="precast-grid">${cards}</div>
+  </section></section>`;
+}
+
 function detail(key,item) {
   const specs = item.specs ? `<dl class="specs">${item.specs.map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>` : '';
   const showOriginalFull = item.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(item.image);
@@ -358,42 +412,46 @@ function detail(key,item) {
 <div><h2>${key === 'materials' ? 'Характеристики' : 'Опис'}</h2><p>${item.text}</p>${specs}${notice ? `<p class="notice">${notice}</p>` : ''}${variantSelector}${actions}</div></section>` + gallery + (related.length ? `<section class="wrap block"><h2>Також у розділі</h2>${list(key,related)}</section>` : '');
 }
 
-const contacts = `<section class="wrap order-page" id="inquiry" aria-labelledby="order-title">
+const contacts = (concrete = false) => `<section class="wrap order-page" id="inquiry" aria-labelledby="order-title">
 <header class="order-intro">
-  <h1 id="order-title">Як зробити замовлення?</h1>
-  <p>Оберіть потрібний матеріал та зв’яжіться з нами. Узгодимо вартість, кількість і доставку.</p>
+  <h1 id="order-title">${concrete ? 'Замовлення бетону' : 'Як зробити замовлення?'}</h1>
+  <p>${concrete ? e(concreteProduct.text) : 'Оберіть потрібний матеріал та зв’яжіться з нами. Узгодимо вартість, кількість і доставку.'}</p>
 </header>
-<div class="order-cards">${orderingContacts.map(orderCard).join('')}</div>
+<div class="order-cards">${(concrete ? orderingContacts.filter(({destination}) => destination === concreteContact) : orderingContacts).map(orderCard).join('')}</div>
 <section class="order-process" aria-labelledby="order-steps-title">
   <h2 id="order-steps-title">Як відбувається замовлення</h2>
   <ol class="order-steps" role="list">${orderingSteps.map(([title,description],index) => `<li>
     <span class="step-number" aria-hidden="true">0${index+1}</span><h3>${title}</h3><p>${description}</p>
   </li>`).join('')}</ol>
 </section>
-<details class="order-details">
+<details class="order-details"${concrete ? ' open' : ''}>
 <summary><span><strong>Хочете підготувати детальний запит?</strong><small>Скористайтеся формою для підготовки SMS.</small></span>${interfaceIcon('chevron-down')}</summary>
 <div class="order-form">
 <p>Сайт готує текст для SMS. Повідомлення ви надсилаєте самостійно.</p>
 <noscript><p>Для підготовки тексту потрібен JavaScript. Ви також можете зателефонувати за номером, наведеним на цій сторінці.</p></noscript>
 <form id="inquiry-form" data-product-contacts="${e(JSON.stringify(inquiryContacts))}" hidden>
-<label for="topic">Тема<select id="topic" name="topic">${Object.entries(inquiryTopics).map(([key,value])=>`<option value="${key}" data-sms="${e(smsByTopic.get(key) || company.sms)}">${value}</option>`).join('')}</select></label>
+<label for="topic">Тема<select id="topic" name="topic">${Object.entries(inquiryTopics).filter(([key]) => !concrete || key === 'concrete').map(([key,value])=>`<option value="${key}" data-sms="${e(smsByTopic.get(key) || company.sms)}">${value}</option>`).join('')}</select></label>
 <div class="form-row"><label for="name">Ім’я<input id="name" name="name" required maxlength="80" autocomplete="name"></label>
 <label for="phone">Ваш телефон<input id="phone" name="phone" type="tel" required maxlength="24" autocomplete="tel" inputmode="tel" placeholder="Наприклад, +380 50 123 45 67"></label></div>
 <label for="message">Деталі запиту<textarea id="message" name="message" rows="4" maxlength="500"></textarea></label>
 <button class="button accent" type="submit">Підготувати текст</button>
 <p id="form-status" role="status"></p>
-<div id="message-preview" hidden><label for="message-output">Текст повідомлення<textarea id="message-output" readonly rows="6"></textarea></label><div class="actions"><a class="button accent" id="open-sms" href="${company.sms}">Відкрити SMS</a><button class="button line" id="copy-text" type="button">${interfaceIcon('copy')}Скопіювати текст</button></div></div>
+<div id="message-preview" hidden><label for="message-output">Текст повідомлення<textarea id="message-output" readonly rows="6"></textarea></label><div class="actions"><a class="button accent" id="open-sms" href="${concrete ? concreteContact.sms : company.sms}">Відкрити SMS</a><button class="button line" id="copy-text" type="button">${interfaceIcon('copy')}Скопіювати текст</button></div></div>
 </form><p>${navLink('privacy/','Як обробляються дані')}</p></div></details></section>`;
 
 const pages = [
   {route:'',title:'Будівельні матеріали з доставкою',description:'Річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Доставка та самовивіз.',image:'industrial-panorama-1200',body:home},
   ...Object.entries(sections).flatMap(([key,section])=>[
     {route:key+'/',title:section.title,description:section.intro,image:section.image,body:pageTitle(section.title,section.intro)+`<section class="wrap block">${key === 'materials' ? materialCatalog(true) : list(key,catalogs[key],2)}</section>`+band('Обговорімо ваш запит','Підготуйте деталі або зателефонуйте, щоб уточнити умови.',topicBySection[key])},
-    ...catalogs[key].map((item)=>({route:key+'/'+item.slug+'/',title:item.title,description:item.text,image:item.image ?? (item.media?.length ? item.media[0].asset+'-bag' : undefined),body:detail(key,item)})),
+    ...catalogs[key].filter((item) => key !== 'materials' || item.slug !== 'concrete').map((item)=>({route:key+'/'+item.slug+'/',title:item.title,description:item.text,image:item.image ?? (item.media?.length ? item.media[0].asset+'-bag' : undefined),body:detail(key,item)})),
   ]),
+  {route:concreteRoute,title:'Бетон',description:concreteIntro,image:'precast/landscape-1440',body:concreteLandscape()},
+  {route:orderRoute,title:'Замовлення бетону',description:concreteProduct.text,image:concreteProduct.image,body:contacts(true)+
+    `<section class="wrap block gallery-section"><h2>Ілюстрації</h2><div class="gallery">${concreteProduct.gallery.map(([file,alt]) => `<a href="assets/${file}.webp">${photo(file,alt,false,false,galleryImageSizes)}</a>`).join('')}</div></section>`},
+  {route:precastRoute,title:'Залізобетонні вироби',description:concreteIntro,noindex:true,redirect:sitePath+concreteRoute+'#precast-catalog',body:pageTitle('Залізобетонні вироби',concreteIntro)+`<div class="wrap block">${button(concreteRoute+'#precast-catalog','Перейти до каталогу виробів','accent')}</div>`},
   {route:'about/',title:'Про компанію',description:'Продаж сипучих матеріалів і холодного асфальту. Доставка та самовивіз.',body:pageTitle('Про компанію','«Столиця & Сервіс» продає будівельні матеріали в мішках і навалом.')+`<section class="wrap block editorial"><figure>${photo('yard','Майданчик завантаження матеріалів',true)}</figure><div><h2>Матеріали й отримання</h2><p>В асортименті — річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Фракції та фасування, вказані на упаковках, наведено в каталозі.</p><p>Перед замовленням можна обговорити потрібний обсяг, доставку на об’єкт або самовивіз.</p>${button('materials/','Переглянути матеріали','line')}</div></section>`},
   {route:'careers/',title:'Кар’єра',description:'Контакти для запитів щодо працевлаштування.',body:pageTitle('Кар’єра','Запити щодо працевлаштування можна обговорити телефоном.')+`<section class="wrap block prose"><h2>Вакансії</h2><p>Наразі на сайті немає опублікованих вакансій. Якщо хочете уточнити можливості працевлаштування, підготуйте короткий запит із вашим досвідом і напрямом роботи.</p>${button(contact('career'),'Підготувати запит','accent')}</section>`},
-  {route:'contacts/',title:'Контакти',description:'Телефон Столиця & Сервіс для замовлень та консультацій. Підготуйте запит щодо матеріалів, доставки або техніки.',body:contacts+locationSection},
+  {route:'contacts/',title:'Контакти',description:'Телефон Столиця & Сервіс для замовлень та консультацій. Підготуйте запит щодо матеріалів, доставки або техніки.',body:contacts()+locationSection},
   {route:'privacy/',title:'Політика конфіденційності',description:'Як сайт працює з даними під час підготовки запиту.',body:pageTitle('Політика конфіденційності','Інформація про роботу форми й зовнішніх застосунків.')+`<section class="wrap block prose"><h2>Дані у формі</h2><p>Ім’я, телефон і деталі, які ви вводите, використовуються у вашому браузері для підготовки тексту. Форма не передає ці поля на сервер. Ви самі вирішуєте, чи копіювати текст і чи надсилати його через SMS.</p><h2>Зв’язок і хостинг</h2><p>Під час дзвінка чи надсилання SMS застосовуються умови вашого оператора або застосунку. Вебсайт розміщено на GitHub Pages. Інформацію про роботу хостингу з даними дивіться у <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">заяві GitHub про конфіденційність</a>.</p><h2>Карта й зовнішні посилання</h2><p>Коли блок карти з’являється на екрані, браузер запитує фрагменти карти в OpenStreetMap. Постачальник отримує IP-адресу та стандартні дані вебзапиту. Карта не запитує геолокацію пристрою і не передає дані з форми. Деталі наведено в <a href="https://osmfoundation.org/wiki/Privacy_Policy">політиці конфіденційності OpenStreetMap Foundation</a>. За посиланням Google Maps ви переходите на окремий сервіс Google.</p><h2>Запитання про дані</h2><p>Щодо даних, переданих під час спілкування з компанією, звертайтеся за номером ${phone()}.</p></section>`},
   {route:'404.html',title:'Сторінку не знайдено',description:'Поверніться на головну або перегляньте каталог будівельних матеріалів.',noindex:true,body:pageTitle('Сторінку не знайдено','Перевірте адресу або перейдіть до каталогу матеріалів.')+`<div class="wrap block actions">${button('./','На головну','accent')}${button('materials/','До каталогу','line')}</div>`},
 ];

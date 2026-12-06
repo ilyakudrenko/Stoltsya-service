@@ -112,7 +112,9 @@ function updateHeader() {
   const position = Math.max(0, window.scrollY);
   const delta = position - previousScroll;
   previousScroll = position;
-  if (position <= 18 || header.querySelector(':focus-visible') || navigation.classList.contains('open')) {
+  const focused = document.activeElement;
+  const headerHasFocus = header.contains(focused);
+  if (position <= 18 || (headerHasFocus && focused.matches(':focus-visible')) || navigation.classList.contains('open')) {
     revealHeader();
     return;
   }
@@ -126,7 +128,7 @@ function updateHeader() {
   travel += Math.abs(delta);
   if (direction < 0 && travel > 9) header.classList.remove('is-hidden');
   if (direction > 0 && position > 90 && travel > 12 && !header.classList.contains('is-hidden')) {
-    if (header.contains(document.activeElement) && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (headerHasFocus && focused instanceof HTMLElement) focused.blur();
     if (activeMenu) showMenu(null);
     header.classList.add('is-hidden');
   }
@@ -343,10 +345,14 @@ for (const catalog of document.querySelectorAll('[data-catalog]')) {
       saveCatalog();
       if (!animate) return;
 
-      cards.filter((card) => !card.hidden).forEach((card, index) => {
+      // Measure the final grid before creating any animations.
+      const visible = cards.filter((card) => !card.hidden);
+      const after = new Map(visible.filter((card) => before.has(card))
+        .map((card) => [card, card.getBoundingClientRect()]));
+      visible.forEach((card, index) => {
         const previous = before.get(card);
         if (previous) {
-          const current = card.getBoundingClientRect();
+          const current = after.get(card);
           const x = previous.left - current.left;
           const y = previous.top - current.top;
           if (x || y) cardMotion.push(card.animate(
@@ -417,6 +423,7 @@ const process = document.querySelector('[data-process]');
 if (process instanceof HTMLElement) {
   const photos = [...process.querySelectorAll('.process-slide')];
   const segments = [...process.querySelectorAll('[data-process-slide]')];
+  const fills = segments.map(segment => segment.querySelector('span'));
   const photoButton = process.querySelector('.process-photo-next');
   const caption = process.querySelector('.process-caption');
   const announcement = process.querySelector('[role="status"]');
@@ -437,10 +444,14 @@ if (process instanceof HTMLElement) {
   let suppressPhotoClick = false;
 
   const wrap = (index) => (index + photos.length) % photos.length;
-  const paintProgress = () => process.style.setProperty('--process-progress', String(elapsed / duration));
-  const canPlay = () => pageActive && process.isConnected && inViewport && !document.hidden &&
-    !motionPreference.matches && !hovered && !swipe && !process.querySelector(':focus-visible') &&
-    ready.has(active) && !pending && photos.length - unavailable.size > 1;
+  const paintProgress = () => fills[active].style.setProperty('--process-progress', String(elapsed / duration));
+  const canPlay = () => {
+    if (!pageActive || !process.isConnected || !inViewport || document.hidden ||
+        motionPreference.matches || hovered || swipe || !ready.has(active) || pending ||
+        photos.length - unavailable.size < 2) return false;
+    const focused = document.activeElement;
+    return !process.contains(focused) || !focused.matches(':focus-visible');
+  };
 
   function syncPlayback() {
     if (canPlay()) {

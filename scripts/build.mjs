@@ -34,7 +34,7 @@ const orderingContacts = [
   {title:'Матеріали та послуги', description:'Пісок, щебінь, керамзит, доставка та інші послуги.', industrialIcon:'assets/icons/tabler/package.svg', destination:company},
   {title:inquiryTopics.concrete, description:'Консультація, розрахунок вартості та замовлення бетону.', industrialIcon:'assets/icons/openclipart/cement-truck.svg', destination:dedicatedContacts.find(({topic}) => topic === 'concrete')},
 ];
-const interfaceIcons = Object.fromEntries(await Promise.all(['phone','message-circle','chevron-down','copy','package','arrow-left','arrow-right','arrow-up-right'].map(async (name) => {
+const interfaceIcons = Object.fromEntries(await Promise.all(['phone','message-circle','chevron-down','copy','arrow-left','arrow-right','arrow-up-right'].map(async (name) => {
   const svg = await readFile(`assets/icons/tabler/${name}.svg`, 'utf8');
   return [name, svg.slice(svg.indexOf('<svg')).trim().replace('<svg', '<svg class="interface-icon" aria-hidden="true" focusable="false"')];
 })));
@@ -57,7 +57,8 @@ const orderingSteps = [
 ];
 
 const brand = (size) => `<a class="brand" href="./"><img class="brand-logo" src="${logo}" alt="" width="${size}" height="${size}"><span>СТОЛИЦЯ <b>&amp;</b> СЕРВІС<small>БУДІВЕЛЬНІ МАТЕРІАЛИ</small></span></a>`;
-const responsiveWidths = {truck:1200, aggregate:1200, delivery:1200, yard:1200, loader:960,
+const responsiveWidths = {truck:1200, aggregate:1200, delivery:1200, yard:1200, loader:960, stone:1200, sand:1200, pallet:1200,
+  'crushed-stone-pallets':1200, 'expanded-clay-pallets':1200,
   'concrete-mixer':1200, 'concrete-batching':1200, 'concrete-loading':1200, 'concrete-unloading':1200};
 function photo(file, alt, priority = false, thumbnail = false, sizes = '(max-width: 760px) 100vw, (min-width: 1540px) 780px, 52vw') {
   const width = responsiveWidths[file];
@@ -74,12 +75,29 @@ const footerLinks = [['materials/','Матеріали'],['services/','Посл�
 const navLink = (url, label) => `<a href="${url}">${label}</a>`;
 const navSections = ['materials','services','equipment'];
 const navPages = [['projects/','Проєкти'],['about/','Компанія'],['contacts/','Контакти']];
-const packagedNavItems = new Set(['sand','crushed-stone','screenings','expanded-clay','cold-asphalt','big-bags','pickup']);
-const mixerAsset = await readFile(orderingContacts[1].industrialIcon, 'utf8');
-const mixerIcon = mixerAsset.slice(mixerAsset.indexOf('<svg')).trim()
-  .replace('<svg', '<svg aria-hidden="true" focusable="false"')
-  .replaceAll('#20241D','var(--accent)').replaceAll('#F4F3ED','var(--dark)');
-const packageIcon = interfaceIcon('package').replace('stroke="#20241D"', 'stroke="currentColor"');
+const navigationIcons = {
+  sand: {asset:'icon-pantry/sand-pile.svg', concept:'Fine-grained sand mound'},
+  'crushed-stone': {asset:'lucide/stone.svg', concept:'Angular rock'},
+  screenings: {asset:'icon-pantry/sieve.svg', concept:'Screened aggregate'},
+  'expanded-clay': {asset:'icon-pantry/gravel.svg', concept:'Rounded expanded clay pellets'},
+  gypsum: {asset:'stolytsia-servis/gypsum-powder.svg', concept:'Fine gypsum powder mound'},
+  'cold-asphalt': {asset:'tabler/road.svg', concept:'Road surface'},
+  concrete: {asset:'openclipart/cement-truck.svg', concept:'Concrete mixer truck', darkWheelFill:true},
+  'big-bags': {asset:'stolytsia-servis/big-bag.svg', concept:'FIBC bulk bag with lifting loops'},
+  delivery: {asset:'tabler/truck-delivery.svg', concept:'Delivery truck'},
+  pickup: {asset:'tabler/building-warehouse.svg', concept:'Warehouse pickup'},
+  'crane-truck': {asset:'icon-monks/crane-truck.svg', concept:'Truck with mounted crane', areaLayer:true},
+  tipper: {asset:'icon-pantry/dump-truck.svg', concept:'Tipping truck bed'},
+  loader: {asset:'icon-pantry/wheel-loader.svg', concept:'Wheel loader with front bucket'},
+};
+
+const navigationSvg = Object.fromEntries(await Promise.all(Object.entries(navigationIcons).map(async ([slug,icon]) => {
+  const source = await readFile(`assets/icons/${icon.asset}`, 'utf8');
+  let svg = source.slice(source.indexOf('<svg')).trim().replace('<svg', '<svg focusable="false"');
+  if (icon.darkWheelFill) svg = svg.replaceAll('#20241D','var(--accent)').replaceAll('#F4F3ED','var(--dark)');
+  if (icon.areaLayer) svg = svg.replace(/^[ \t]*<g data-role="area"[\s\S]*?<\/g>\r?\n/m,'');
+  return [slug,svg];
+})));
 const navArrow = '<span class="nav-arrow" aria-hidden="true">→</span>';
 const wipe = (label) => `<span class="wipe">${e(label)}</span>`;
 function currentAttribute(url, route) {
@@ -99,9 +117,9 @@ function menu(key, index, route) {
       <ul class="submenu-grid">
         ${catalogs[key].map(({slug,title}) => {
           const url = section+slug+'/';
-          const icon = slug === 'concrete' ? mixerIcon : packagedNavItems.has(slug) ? packageIcon : '';
+          if (!Object.hasOwn(navigationIcons,slug)) throw new Error(`Select a navigation icon for ${url}`);
           return `<li><a class="dropitem" href="${url}"${currentAttribute(url,route)}>
-            ${icon ? `<span class="nav-symbol">${icon}</span>` : ''}${wipe(title)}${navArrow}
+            <span class="nav-symbol" aria-hidden="true">${navigationSvg[slug]}</span>${wipe(title)}${navArrow}
           </a></li>`;
         }).join('')}
       </ul>
@@ -141,28 +159,40 @@ ${navPages.map(([url,label]) => `<a class="navlink" href="${url}"${currentAttrib
 }
 
 function list(key, items = catalogs[key], level = 3) {
-  return `<div class="entry-list" ${key === 'materials' ? 'id="material-list"' : ''}>${items.map((item) => `<article class="entry" data-group="${item.group || ''}">
-${item.image ? `<div class="entry-image ${(item.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(item.image)) ? 'packaging' : ''}">${imageFor(item,false,true)}</div>` : ''}
+  return `<div class="entry-list" ${key === 'materials' ? 'id="material-list"' : ''}>${items.map((item) => {
+    const preview = item.preview || item;
+    return `<article class="entry" data-group="${item.group || ''}">
+${preview.image ? `<div class="entry-image ${(preview.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(preview.image)) ? 'packaging' : ''}">${imageFor(preview,false,true)}</div>` : ''}
 <div class="entry-text"><h${level}><a class="surface-link" href="${key}/${item.slug}/">${item.title}</a></h${level}><p>${item.short}</p></div><span class="text-link" aria-hidden="true">Детальніше</span>
-</article>`).join('')}</div>`;
+</article>`;
+  }).join('')}</div>`;
 }
 
-function materialIllustration(file, alt, width, height, priority = false) {
-  return `<img src="assets/${file}.webp" alt="${e(alt)}" width="${width}" height="${height}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+const catalogImageSizes = '(max-width: 720px) calc(50vw - 23px), (max-width: 760px) calc(50vw - 26px), (max-width: 1000px) calc(50vw - 42px), (max-width: 1210px) calc(25vw - 30px), (max-width: 1539px) calc(25vw - 39px), 346px';
+const materialDetailSizes = '(max-width: 760px) calc(50vw - 21px), (max-width: 1539px) 26vw, 370px';
+
+function materialIllustration(file, alt, width, height, sizes, priority = false) {
+  const src = `assets/${file}.webp`;
+  return `<img src="${src}" srcset="assets/${file}-384.webp 384w, ${src} ${width}w" sizes="${sizes}" alt="${e(alt)}" width="${width}" height="${height}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
 function materialCardImage(item) {
   const media = item.media?.[0];
   if (media) {
     return `<div data-product-media="${item.slug}" class="material-image material-reveal">
-      <span class="material-shot">${materialIllustration(media.asset+'-bag',media.bagAlt,800,600)}</span>
-      <span class="material-shot material-shot-loose" aria-hidden="true">${materialIllustration(media.asset+'-loose-card',media.looseAlt,640,480)}</span>
+      <span class="material-shot">${materialIllustration(media.asset+'-bag',media.bagAlt,800,600,catalogImageSizes)}</span>
+      <span class="material-shot material-shot-loose" aria-hidden="true">${materialIllustration(media.asset+'-loose-card',media.looseAlt,640,480,catalogImageSizes)}</span>
     </div>`;
   }
   return `<div data-product-media="${item.slug}" class="material-image${item.containImage ? ' material-image-contain' : ''}">${item.image ? imageFor(item,false,true) : '<span class="material-image-placeholder">Фото буде додано</span>'}</div>`;
 }
 
+const materialCardOrder = new Map([
+  'sand', 'gypsum', 'screenings', 'crushed-stone', 'expanded-clay', 'cold-asphalt', 'concrete',
+].map((slug, index) => [slug, index]));
+const materialCardRank = ({slug}) => materialCardOrder.get(slug) ?? materialCardOrder.size;
+
 function materialCatalog(withSearch = false) {
-  const items = catalogs.materials;
+  const items = [...catalogs.materials].sort((a,b) => materialCardRank(a) - materialCardRank(b));
   const heading = withSearch ? 2 : 3;
   return `<div class="material-catalog" data-catalog>
   <div class="catalog-controls" hidden>
@@ -199,8 +229,8 @@ const hero = `<section class="hero">
   <div class="actions">${button('materials/','Переглянути матеріали','accent')}${button('services/delivery/','Умови доставки','outline')}</div></div>
 </div>
 <figure class="hero-photo">
-  <img class="hero-plant" src="assets/panorama-plant-1200.webp" srcset="assets/panorama-plant-760.webp 760w, assets/panorama-plant-1200.webp 1200w, assets/panorama-plant-1800.webp 1800w" sizes="(max-width: 760px) 100vw, (max-width: 2300px) 74vw, 1700px" width="1200" height="473" alt="" decoding="async">
-  <img class="hero-truck" src="assets/panorama-mixer-1200.webp" srcset="assets/panorama-mixer-760.webp 760w, assets/panorama-mixer-1200.webp 1200w, assets/panorama-mixer-1800.webp 1800w" sizes="(max-width: 760px) 100vw, (max-width: 2300px) 74vw, 1700px" width="1200" height="473" alt="Ілюстративне зображення автобетонозмішувача із символікою Столиця Сервіс" fetchpriority="high" decoding="async">
+  <img class="hero-plant" src="assets/panorama-plant-1200.webp" srcset="assets/panorama-plant-480.webp 480w, assets/panorama-plant-760.webp 760w, assets/panorama-plant-840.webp 840w, assets/panorama-plant-1200.webp 1200w, assets/panorama-plant-1800.webp 1800w" sizes="(max-width: 760px) 100vw, (max-width: 1000px) 78vw, min(74vw, 1700px)" width="1200" height="473" alt="" decoding="async">
+  <img class="hero-truck" src="assets/panorama-mixer-1200.webp" srcset="assets/panorama-mixer-480.webp 480w, assets/panorama-mixer-760.webp 760w, assets/panorama-mixer-840.webp 840w, assets/panorama-mixer-1200.webp 1200w, assets/panorama-mixer-1800.webp 1800w" sizes="(max-width: 760px) 100vw, (max-width: 1000px) 78vw, min(74vw, 1700px)" width="1200" height="473" alt="Ілюстративне зображення автобетонозмішувача із символікою Столиця Сервіс" fetchpriority="high" decoding="async">
   <div class="hero-mist" aria-hidden="true"></div>
 </figure>
 <svg class="hero-grid-pattern" aria-hidden="true" focusable="false">
@@ -210,8 +240,15 @@ const hero = `<section class="hero">
 </svg>
 </section>`;
 
+// Cover scaling needs enough pixels for the photograph's height on narrow tiles.
+const directionSizes = [
+  '(max-width: 760px) max(300px, calc(100vw - 32px)), (max-width: 1210px) max(576px, calc(58.34vw - 44px)), (max-width: 1539px) calc(58.34vw - 65px), 833px',
+  '(max-width: 760px) max(260px, calc(50vw - 22px)), (max-width: 1210px) max(280px, calc(41.67vw - 32px)), (max-width: 1539px) calc(41.67vw - 47px), 595px',
+];
+const processImageSizes = '(max-width: 760px) calc(100vw - 32px), (max-width: 850px) calc(100vw - 64px), (max-width: 1210px) calc(50vw - 31px), (max-width: 1539px) calc(50vw - 50px), 714px';
+
 const directions = `<section class="wrap block"><div class="section-heading"><h2>Напрями роботи</h2><p>Матеріали, постачання та техніка для вашого об’єкта.</p></div>
-<div class="directions">${['materials','services','equipment'].map((key,index)=>`<a href="${key}/">${imageFor(sections[key])}<div><h3>${['Будівельні матеріали','Послуги','Спецтехніка'][index]}</h3><p>${['Сипучі матеріали та холодний асфальт','Доставка на об’єкт і самовивіз','Техніка для перевезення та завантаження'][index]}</p></div></a>`).join('')}</div></section>`;
+<div class="directions">${['materials','services','equipment'].map((key,index)=>`<a href="${key}/">${photo(sections[key].image,sections[key].alt,false,false,directionSizes[index === 0 ? 0 : 1])}<div><h3>${['Будівельні матеріали','Послуги','Спецтехніка'][index]}</h3><p>${['Сипучі матеріали та холодний асфальт','Доставка на об’єкт і самовивіз','Техніка для перевезення та завантаження'][index]}</p></div></a>`).join('')}</div></section>`;
 
 const processPhotos = [
   ['yard','Подача в бункер','Навантажувач біля бункера для сипучих матеріалів'],
@@ -221,7 +258,7 @@ const processPhotos = [
 const processOverview = `<section class="overview"><div class="wrap editorial process">
   <div class="process-view" data-process role="group" aria-label="Етапи роботи з матеріалами">
     <div class="process-images">${processPhotos.map(([file,label,alt],index) =>
-      `<div class="process-slide${index === 0 ? ' is-active' : ''}" data-caption="${e(label)}"${index ? ' aria-hidden="true"' : ''}>${photo(file,alt)}</div>`).join('')}</div>
+      `<div class="process-slide${index === 0 ? ' is-active' : ''}" data-caption="${e(label)}"${index ? ' aria-hidden="true"' : ''}>${photo(file,alt,false,false,processImageSizes)}</div>`).join('')}</div>
     <button type="button" class="process-photo-next" data-process-action="next" aria-label="Переглянути наступне фото" hidden></button>
     <button type="button" class="process-arrow process-prev" data-process-action="prev" aria-label="Попереднє фото" hidden>${interfaceIcon('arrow-left')}</button>
     <button type="button" class="process-arrow process-next" data-process-action="next" aria-label="Наступне фото" hidden>${interfaceIcon('arrow-right')}</button>
@@ -281,11 +318,11 @@ function materialDetailMedia(item) {
   return `<div class="product-illustrations">
 ${item.media.map(({asset,bagAlt,looseAlt},index) => `<div class="product-illustration-pair" data-fraction-media="${index}"${index ? ' hidden' : ''}>
   <figure class="product-illustration" ${index === 0 ? `data-product-detail="${item.slug}"` : ''}>
-    ${materialIllustration(asset+'-bag',bagAlt,800,600,index === 0)}
+    ${materialIllustration(asset+'-bag',bagAlt,800,600,materialDetailSizes,index === 0)}
     <figcaption>Упакований матеріал</figcaption>
   </figure>
   <figure class="product-illustration">
-    ${materialIllustration(asset+'-loose',looseAlt,800,800)}
+    ${materialIllustration(asset+'-loose',looseAlt,800,800,materialDetailSizes)}
     <figcaption>Матеріал насипом</figcaption>
   </figure>
 </div>`).join('')}
@@ -293,13 +330,14 @@ ${item.media.map(({asset,bagAlt,looseAlt},index) => `<div class="product-illustr
 </div>`;
 }
 
+const galleryImageSizes = '(max-width: 760px) calc(50vw - 23px), (max-width: 1210px) calc(50vw - 39px), (max-width: 1539px) calc(50vw - 57px), 713px';
+
 function detail(key,item) {
   const specs = item.specs ? `<dl class="specs">${item.specs.map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>` : '';
   const showOriginalFull = item.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(item.image);
-  const galleryItems = item.media
-    ? [[item.image,item.alt,showOriginalFull], ...(item.gallery || [])]
-    : (item.gallery || []);
-  const gallery = galleryItems.length ? `<section class="wrap block gallery-section"><h2>${e(item.galleryTitle || (item.media ? 'Фотографії та маркування' : 'Фотографії'))}</h2><div class="gallery">${galleryItems.map(([file,alt,contain])=>`<a href="assets/${file}.webp"${item.containImage || contain ? ' class="packaging"' : ''} data-reveal="photo" aria-label="${e('Відкрити фото: '+alt)}">${photo(file,alt)}</a>`).join('')}</div></section>` : '';
+  const originalPhoto = item.media && item.image ? [[item.image,item.alt,showOriginalFull]] : [];
+  const photos = [...originalPhoto, ...(item.gallery || [])];
+  const gallery = photos.length ? `<section class="wrap block gallery-section"><h2>${e(item.galleryTitle || (item.media ? 'Фотографії та маркування' : 'Фотографії'))}</h2><div class="gallery">${photos.map(([file,alt,contain])=>`<a href="assets/${file}.webp"${item.containImage || contain ? ' class="packaging"' : ''} data-reveal="photo" aria-label="${e('Відкрити фото: '+alt)}">${photo(file,alt,false,false,galleryImageSizes)}</a>`).join('')}</div></section>` : '';
   const notice = {materials:'Ціну, наявність і спосіб отримання уточнюйте перед замовленням.',equipment:'Умови залучення техніки узгоджуються окремо.',projects:'Фоторепортаж з майданчика.'}[key];
   const variants = item.media?.length > 1 ? item.media : null;
   const topic = topicBySection[key];
@@ -316,7 +354,7 @@ function detail(key,item) {
     : inquiry;
   const related = catalogs[key].filter((other)=>other.slug !== item.slug).slice(0,2);
   const media = item.media ? materialDetailMedia(item) : item.image ? `<figure ${key === 'materials' ? `data-product-detail="${item.slug}"` : ''} class="${showOriginalFull ? 'packaging' : ''}">${imageFor(item,true)}${item.imageNote ? `<figcaption class="detail-image-note">${e(item.imageNote)}</figcaption>` : ''}</figure>` : '';
-  return pageTitle(item.title,item.short,key) + `<section class="wrap block detail-layout ${!item.image ? 'text-only' : ''}">${media}
+  return pageTitle(item.title,item.short,key) + `<section class="wrap block detail-layout${media ? '' : ' text-only'}">${media}
 <div><h2>${key === 'materials' ? 'Характеристики' : 'Опис'}</h2><p>${item.text}</p>${specs}${notice ? `<p class="notice">${notice}</p>` : ''}${variantSelector}${actions}</div></section>` + gallery + (related.length ? `<section class="wrap block"><h2>Також у розділі</h2>${list(key,related)}</section>` : '');
 }
 
@@ -351,7 +389,7 @@ const pages = [
   {route:'',title:'Будівельні матеріали з доставкою',description:'Річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Доставка та самовивіз.',image:'industrial-panorama-1200',body:home},
   ...Object.entries(sections).flatMap(([key,section])=>[
     {route:key+'/',title:section.title,description:section.intro,image:section.image,body:pageTitle(section.title,section.intro)+`<section class="wrap block">${key === 'materials' ? materialCatalog(true) : list(key,catalogs[key],2)}</section>`+band('Обговорімо ваш запит','Підготуйте деталі або зателефонуйте, щоб уточнити умови.',topicBySection[key])},
-    ...catalogs[key].map((item)=>({route:key+'/'+item.slug+'/',title:item.title,description:item.text,image:item.image,body:detail(key,item)})),
+    ...catalogs[key].map((item)=>({route:key+'/'+item.slug+'/',title:item.title,description:item.text,image:item.image ?? (item.media?.length ? item.media[0].asset+'-bag' : undefined),body:detail(key,item)})),
   ]),
   {route:'about/',title:'Про компанію',description:'Продаж сипучих матеріалів і холодного асфальту. Доставка та самовивіз.',body:pageTitle('Про компанію','«Столиця & Сервіс» продає будівельні матеріали в мішках і навалом.')+`<section class="wrap block editorial"><figure>${photo('yard','Майданчик завантаження матеріалів',true)}</figure><div><h2>Матеріали й отримання</h2><p>В асортименті — річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Фракції та фасування, вказані на упаковках, наведено в каталозі.</p><p>Перед замовленням можна обговорити потрібний обсяг, доставку на об’єкт або самовивіз.</p>${button('materials/','Переглянути матеріали','line')}</div></section>`},
   {route:'careers/',title:'Кар’єра',description:'Контакти для запитів щодо працевлаштування.',body:pageTitle('Кар’єра','Запити щодо працевлаштування можна обговорити телефоном.')+`<section class="wrap block prose"><h2>Вакансії</h2><p>Наразі на сайті немає опублікованих вакансій. Якщо хочете уточнити можливості працевлаштування, підготуйте короткий запит із вашим досвідом і напрямом роботи.</p>${button(contact('career'),'Підготувати запит','accent')}</section>`},

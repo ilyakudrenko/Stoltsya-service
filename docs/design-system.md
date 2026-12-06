@@ -67,6 +67,30 @@ Provide the licensed EPS (keep it outside the repository), or `grandico-crate.sv
 
 The two active ordering-card SVGs use corporate ink and matching optical stroke weights in the 32 px slot. The package has a lighter outline and extra inset. The mixer has a heavier outline and single-ring wheels for legibility. Its wheel fills match the paper background. Select future industrial symbols from the approved picks and functional controls from Tabler. Document proposed additions, their licenses, and the intended use before approval.
 
+### Iconography — Industrial Navigation
+
+The shared `navigationIcons` mapping in `scripts/build.mjs` supplies desktop and mobile icons. Render the local outline SVGs in Accent, hidden from assistive technology beside the text label. Keep the 34 px desktop slots with a 13 px gap and the 25 px mobile slots with a 10 px gap. Retain original viewBoxes and proportions. Use a 1.6-unit presentation stroke for 24-unit symbols. Retain the mixer’s existing strokes and dark wheel fills. Use only the line layer of the Icon Monks crane.
+
+| Navigation item | Concept and asset | Provider and license | Usage |
+| --- | --- | --- | --- |
+| Річковий пісок | [Fine sand pile](https://iconpantry.com/icons/sand-pile), `assets/icons/icon-pantry/sand-pile.svg` | Icon Pantry / Green Pants Studio, website-use license | Active |
+| Щебінь | [Faceted rock](https://lucide.dev/icons/stone), `assets/icons/lucide/stone.svg` | Lucide contributors, ISC, local notice | Active |
+| Відсів | [Sieve](https://iconpantry.com/icons/sieve), `assets/icons/icon-pantry/sieve.svg` | Icon Pantry / Green Pants Studio, website-use license | Active |
+| Керамзит | [Rounded pellet shapes](https://iconpantry.com/icons/gravel), `assets/icons/icon-pantry/gravel.svg` | Icon Pantry / Green Pants Studio, website-use license | Active |
+| Гіпс | Fine powder mound, `assets/icons/stolytsia-servis/gypsum-powder.svg` | Original artwork for this project | Active |
+| Холодний асфальт | [Paved road](https://tabler.io/icons?icon=road), `assets/icons/tabler/road.svg` | Tabler Outline v3.34.1, MIT, local notice | Active |
+| Бетон | [Concrete mixer](https://openclipart.org/detail/345890/cement-truck-icon), `assets/icons/openclipart/cement-truck.svg` | Openclipart / dear_theophilus, CC0 | Active, existing |
+| Фасування в біг-беги (Big Bag) | FIBC bulk bag with lifting loops, `assets/icons/stolytsia-servis/big-bag.svg` | Original artwork for this project, no third-party asset | Active |
+| Доставка матеріалів | [Delivery truck](https://tabler.io/icons?icon=truck-delivery), `assets/icons/tabler/truck-delivery.svg` | Tabler Outline v3.34.1, MIT, local notice | Active |
+| Самовивіз | [Warehouse pickup](https://tabler.io/icons?icon=building-warehouse), `assets/icons/tabler/building-warehouse.svg` | Tabler Outline v3.34.1, MIT, local notice | Active |
+| Вантажівка з маніпулятором | [Truck with mounted crane](https://github.com/designmonks-llc/icon-monks/blob/833a55748393ddf4189f33435f1035cb05a70e6f/icons/crane-truck.svg), `assets/icons/icon-monks/crane-truck.svg` | Icon Monks / Design Monks, MIT, local notice | Active |
+| Самоскид | [Raised dump bed](https://iconpantry.com/icons/dump-truck), `assets/icons/icon-pantry/dump-truck.svg` | Icon Pantry / Green Pants Studio, website-use license | Active |
+| Фронтальний навантажувач | [Wheeled front bucket](https://iconpantry.com/icons/wheel-loader), `assets/icons/icon-pantry/wheel-loader.svg` | Icon Pantry / Green Pants Studio, website-use license | Active |
+
+[Icon Pantry’s license](https://iconpantry.com/license) permits incorporation in commercial websites and software, and restricts sale as standalone icons and uploads to stock or icon sites. Keep these SVGs within the website project. [Lucide’s ISC license](https://lucide.dev/license) and the [Icon Monks MIT license](https://www.iconmonks.co/license/) are retained alongside their assets.
+
+Every navigation destination must use a semantically appropriate icon consistent with the approved industrial icon system. Repetitive generic icons must not be used as substitutes for unrelated materials, services, or equipment.
+
 ## UI components
 
 - **Buttons and links.** Reuse `.button.accent` for the primary action and `.button.line` for a secondary action on light surfaces. Buttons have a 48 px minimum height. Text links use a visible underline or underline on interactive hover, with explicit focus styling.
@@ -79,6 +103,8 @@ The two active ordering-card SVGs use corporate ink and matching optical stroke 
 
 The shared catalog uses zero-radius cards, image frames, borders, category controls and catalog actions. The former rounded cards and filters are superseded. Use 1 px Border outlines and keep Ink on Accent for the selected category. Preserve the existing four-column grid above 1000 px and two columns at 1000 px and below, with a 16 px gap that reduces to 10 px at 720 px.
 
+Show the cards in this order on the homepage and the catalog page: Річковий пісок, Гіпс, Відсів, Щебінь, Керамзит, Холодний асфальт, Бетон. Filters keep the relative order of the visible cards.
+
 - The sharp, clipped 4:3 media frame supersedes the 2:1 standard. Every card uses the same media height within a grid row. Bag illustrations use white edge extensions to preserve the full packaging silhouette and proportions. Loose-material card crops retain the mound crest and texture, allowing the lower edge to run out of frame. Both states use the same white image matte and fill the frame. Position the crop individually when preparing each asset. Concrete uses the approved wide mixer artwork contained against Surface to retain the whole vehicle.
 - Keep the shared Manrope title hierarchy, Muted descriptions and any image disclosure. Let cards stretch to the row height and align the inquiry links at the bottom. Keep the card’s details link and the inquiry link independently focusable.
 
@@ -90,7 +116,7 @@ Keyboard focus keeps the Ink outline and adds an Accent border to the card. Touc
 
 ### Catalog Interaction — Material Reveal
 
-Packaged material is the default. River sand, crushed stone, screenings, expanded clay and cold asphalt reveal the corresponding loose material on fine-pointer hover anywhere on the card or keyboard focus on the details link. The packaged layer moves up 10 px and fades from opacity 1 to 0. The loose layer enters from 14 px below and fades from 0 to 1. Both use 440 ms and `cubic-bezier(.22,.75,.22,1)`. CSS transitions reverse from the current frame on pointer exit. Industrial Shadow runs in parallel with its own 400 ms timing and 1.015 image-only scaling. Concrete retains Industrial Shadow with a single image.
+Packaged material is the default. River sand, crushed stone, screenings, expanded clay, gypsum and cold asphalt reveal the corresponding loose material on fine-pointer hover anywhere on the card or keyboard focus on the details link. The packaged layer moves up 10 px and fades from opacity 1 to 0. The loose layer enters from 14 px below and fades from 0 to 1. Both use 440 ms and `cubic-bezier(.22,.75,.22,1)`. CSS transitions reverse from the current frame on pointer exit. Industrial Shadow runs in parallel with its own 400 ms timing and 1.015 image-only scaling. Concrete retains Industrial Shadow with a single image.
 
 `scripts/build.mjs` renders both layers with stable dimensions. `catalog.js` confirms the lazy-loaded secondary decodes before enabling the reveal. `style.css` moves the layer wrappers independently of the image scale. Reduced motion switches images immediately and preserves shadow feedback with no scaling. Touch starts on the packaged image and uses normal single-tap links. Both views appear on the product page.
 
@@ -114,20 +140,13 @@ The shared `.wrap` is capped at 1440 px and uses 100 px total gutters, 64 px at 
 
 Use the official logo and wordmark sizes in Brand Identity. The sticky header is 84 px on desktop and 68 px at 820 px and below. Between 821 px and 1050 px, move the section links to a second row within the header. The homepage uses Paper text on Dark. Interior pages use Ink on Paper. Keep the existing general phone and inquiry action, including inside the mobile menu.
 
-IBM Plex Sans labels carry a narrow Accent stroke behind the lower text. Use 9 px on the top level and 7 px in the panel, offset 3 px from the bottom of the label wrapper. The stroke expands from the left and retracts toward the right using `scaleX` and a switched transform origin. Animate for 320 ms with `cubic-bezier(.22,.75,.22,1)`. Keep the stroke for focus, expanded disclosures and the current page or section. Use the high-contrast focus outline as a second keyboard cue.
+IBM Plex Sans labels carry a narrow Accent stroke behind the lower text. Use a 60% Accent mix with transparency, set with `--signal-stroke-strength`. Apply it only to the isolated `.wipe::before` layer at z-index −1. Keep the labels, icons, and chevrons fully opaque on both header themes. Use 9 px on the top level and 7 px in the panel, offset 3 px from the bottom of the label wrapper. The stroke expands from the left and retracts toward the right using `scaleX` and a switched transform origin. Animate for 320 ms with `cubic-bezier(.22,.75,.22,1)`. Keep the stroke for focus, expanded disclosures and the current page or section. Use the high-contrast focus outline as a second keyboard cue.
 
 ## Mega Menu — Industrial Navigation
 
 The former narrow dropdowns are superseded. Center the Dark panel under the header. Use Paper text, a neutral outline, a 3 px Accent top border, square corners and a functional shadow of `0 12px 30px` using 24% Dark mixed with transparency. The panel spans `min(740px, calc(100vw - 48px))`, with two columns, an 18 px column gap and 25/29/28 px top, horizontal and bottom padding. Use the numbered green eyebrow, section heading, «Увесь розділ» link and thin internal separators. At 820 px and below, use inline, single-column disclosures inside the scrollable mobile menu.
 
-Use the following licensed local assets from the icon inventory. Put the symbols in 34 px slots with 13 px spacing on desktop, and in 25 px slots with 10 px spacing on mobile. Use Accent strokes. The inlined mixer uses Dark for its existing wheel fills.
-
-| Navigation items | Active asset | License |
-| --- | --- | --- |
-| River sand, crushed stone, screenings, expanded clay, cold asphalt, Big Bag packaging and pickup | `assets/icons/tabler/package.svg` | MIT |
-| Concrete | `assets/icons/openclipart/cement-truck.svg` | CC0 |
-| Section disclosures | `assets/icons/tabler/chevron-down.svg` | MIT |
-| Delivery and machinery items | Awaiting approved icons. Show the item label and arrow. | — |
+Use the approved navigation asset inventory below. The disclosure chevron remains Tabler Outline.
 
 Use the text arrow «→» as a decorative indicator. On item hover or keyboard focus, show it over 220 ms from opacity 0 and −5 px to opacity 1 and no offset. Use a 7% Paper tint over Dark for the row and 21% Paper over Dark for separators. Desktop rows are at least 64 px high with 14 × 9 px padding.
 
@@ -212,5 +231,7 @@ Use the shared `locationPanorama()` template in `scripts/build.mjs` before the f
 All future company-location maps must reuse the approved Map Panorama component and centralized verified location data. Do not introduce independently styled maps or duplicated location coordinates without explicit approval.
 
 ## Governance
+
+Use the [Industrial Performance standard](performance-standard.md) for implementation, resource loading, and performance validation. This design system defines the approved appearance and interaction behavior.
 
 Read this document before touching visual components. Reuse the approved tokens, fonts, icons, and components. Propose new icon sets or visual tokens before introducing them. Update this document when an approved decision changes, and mark proposals and missing assets separately from active implementations.

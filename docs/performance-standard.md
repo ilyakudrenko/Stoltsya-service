@@ -31,6 +31,7 @@ Initialize each component once per document. Scope listeners and observers to th
 | Industrial Process | Keep the existing 5000 ms clock and pause/resume behavior. Scope the per-frame progress property to the active segment fill. Inspect the focused element directly and use the existing intersection, visibility and page lifecycle events. |
 | Industrial Equipment Fade | Keep the existing single photograph, masks, static grid and one-time opacity reveal. Use responsive photo candidates. |
 | Map Panorama | Initialize Leaflet only at the viewport, keep the reserved stage, reuse vendor resources per document and retain the existing resize and cleanup behavior. Request only tiles needed for the visible view; respect provider attribution and caching policy. |
+| Concrete Division V4 | Keep one responsive WebP per view with reserved dimensions. Load the dedicated script on the Concrete page only. Keep pulse animations out of hidden tabs and offscreen, and preserve the reduced-motion fallback. |
 
 ## Cross-device validation
 

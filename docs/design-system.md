@@ -235,3 +235,13 @@ All future company-location maps must reuse the approved Map Panorama component 
 Use the [Industrial Performance standard](performance-standard.md) for implementation, resource loading, and performance validation. This design system defines the approved appearance and interaction behavior.
 
 Read this document before touching visual components. Reuse the approved tokens, fonts, icons, and components. Propose new icon sets or visual tokens before introducing them. Update this document when an approved decision changes, and mark proposals and missing assets separately from active implementations.
+
+## Concrete Division V4
+
+Use `materials/concrete/` for the Бетон navigation item and the existing concrete card in Materials. The shared menu places Бетон after Матеріали and retains its disclosures, icons, Signal Stroke and Smart Scroll. The intermediate header switches to two rows through 1160 px to accommodate the extra link. Concrete and its ordering routes use the dedicated concrete contact from `src/content.mjs` for header, mobile and inquiry actions. General pages continue to use the company contact. The concrete order page reuses the site's SMS draft form.
+
+Use a single photograph-style landscape with real HTML for the heading, ordering CTA and marker controls. The SVG hit regions and HTML markers share the 1942 × 810 frame. Their coordinates live in `src/precast.mjs` and match the cleaned artwork. Keep the truck on the right and route it to the order page. The 11 precast categories form a four-column grid on desktop and a two-column grid at narrower widths. Catalogue controls select their corresponding objects. Availability and dimensions require confirmation.
+
+Use a 320 ms object and hotspot transition with the navigation easing. Active contours use #B7DF68 at 1.6 px over #92BA4018. The active marker scales to 1.18. Show the Ink tooltip with a 4 px Accent edge over 220 ms for opacity and 320 ms for position. Keep the 2800 ms pulse and 170 ms stagger. Pause pulses outside the viewport, in hidden tabs, on explicit request or with reduced motion.
+
+Keep the panorama at least 780 px wide inside its own scroll region. At narrower widths, display the horizontal scroll hint. Keep tooltips inside the visible portion. Each product has one keyboard-operable panorama marker. SVG regions provide pointer access, while product links and the ordering CTA remain available without JavaScript.

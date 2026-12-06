@@ -1,0 +1,10 @@
+.concrete-nav { display: flex; flex-wrap: wrap; gap: .6rem; padding-block: 1.5rem; }
+.concrete-nav a { white-space: normal; }
+.precast-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: clamp(1rem,2vw,2rem); }
+.precast-card { display: flex; flex-direction: column; border: 1px solid #c8cdbf; background: #fff; }
+.precast-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+.precast-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 1.25rem; border-top: 1px solid #dfe1d7; }
+.precast-body h2 { font-size: clamp(1.25rem,2vw,1.6rem); margin: 0; line-height: 1.15; }
+.precast-body p { margin: .65rem 0 1.25rem; }
+.precast-body a { margin-top: auto; font-weight: 700; text-underline-offset: .2em; }
+.precast-grid { padding-bottom: 4rem; }

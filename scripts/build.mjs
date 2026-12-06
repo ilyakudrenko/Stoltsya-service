@@ -1,3 +1,4 @@
+import { precastFamilies } from '../src/precast.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -138,7 +139,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:type" content="website"><meta property="og:locale" content="uk_UA">
 <meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}">
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${company.url}assets/${image}.webp">
-<link rel="icon" href="${assetUrls[logo]}" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="${assetUrls['style.css']}"><script src="${assetUrls['catalog.js']}" defer></script>${schema}
+<link rel="icon" href="${assetUrls[logo]}" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="${assetUrls['style.css']}">${route === concreteRoute || route === precastRoute ? '<link rel="stylesheet" href="assets/precast/catalog.css">' : ''}<script src="${assetUrls['catalog.js']}" defer></script>${schema}
 </head><body>
 <a class="skip" href="${canonical}#main">До основного вмісту</a>
 <header class="site-header${route ? '' : ' site-header-panorama'}"><div class="wrap head-inner">${brand(49)}
@@ -332,6 +333,25 @@ ${item.media.map(({asset,bagAlt,looseAlt},index) => `<div class="product-illustr
 
 const galleryImageSizes = '(max-width: 760px) calc(50vw - 23px), (max-width: 1210px) calc(50vw - 39px), (max-width: 1539px) calc(50vw - 57px), 713px';
 
+const concreteRoute = 'materials/concrete/';
+const precastRoute = concreteRoute + 'zbv/';
+
+function concreteNav(current) {
+  const links = [[concreteRoute, 'Бетон'], [precastRoute, 'Залізобетонні вироби']];
+  return `<nav class="wrap concrete-nav" aria-label="Розділи бетону">${links.map(([route,label]) =>
+    `<a class="button ${route === current ? 'accent' : 'line'}" href="${route}"${route === current ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+}
+
+function precastCatalog() {
+  const title = pageTitle('Залізобетонні вироби', 'Оберіть групу виробів, щоб уточнити розміри, ціну та наявність.', 'materials');
+  const cards = precastFamilies.map(([slug,name,description], index) => `<article class="precast-card">
+    <img src="assets/precast/${slug}.webp" width="362" height="362" alt=""${index > 3 ? ' loading="lazy"' : ''} decoding="async">
+    <div class="precast-body"><h2>${e(name)}</h2><p>${e(description)}</p>
+    <a href="${e(contact('concrete', name))}" aria-label="${e('Підготувати запит: ' + name)}">Підготувати запит</a></div>
+  </article>`).join('');
+  return title + concreteNav(precastRoute) + `<section class="wrap precast-grid" aria-label="Групи виробів">${cards}</section>`;
+}
+
 function detail(key,item) {
   const specs = item.specs ? `<dl class="specs">${item.specs.map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>` : '';
   const showOriginalFull = item.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(item.image);
@@ -354,7 +374,7 @@ function detail(key,item) {
     : inquiry;
   const related = catalogs[key].filter((other)=>other.slug !== item.slug).slice(0,2);
   const media = item.media ? materialDetailMedia(item) : item.image ? `<figure ${key === 'materials' ? `data-product-detail="${item.slug}"` : ''} class="${showOriginalFull ? 'packaging' : ''}">${imageFor(item,true)}${item.imageNote ? `<figcaption class="detail-image-note">${e(item.imageNote)}</figcaption>` : ''}</figure>` : '';
-  return pageTitle(item.title,item.short,key) + `<section class="wrap block detail-layout${media ? '' : ' text-only'}">${media}
+  return pageTitle(item.title,item.short,key) + (key === 'materials' && item.slug === 'concrete' ? concreteNav(concreteRoute) : '') + `<section class="wrap block detail-layout${media ? '' : ' text-only'}">${media}
 <div><h2>${key === 'materials' ? 'Характеристики' : 'Опис'}</h2><p>${item.text}</p>${specs}${notice ? `<p class="notice">${notice}</p>` : ''}${variantSelector}${actions}</div></section>` + gallery + (related.length ? `<section class="wrap block"><h2>Також у розділі</h2>${list(key,related)}</section>` : '');
 }
 
@@ -391,6 +411,7 @@ const pages = [
     {route:key+'/',title:section.title,description:section.intro,image:section.image,body:pageTitle(section.title,section.intro)+`<section class="wrap block">${key === 'materials' ? materialCatalog(true) : list(key,catalogs[key],2)}</section>`+band('Обговорімо ваш запит','Підготуйте деталі або зателефонуйте, щоб уточнити умови.',topicBySection[key])},
     ...catalogs[key].map((item)=>({route:key+'/'+item.slug+'/',title:item.title,description:item.text,image:item.image ?? (item.media?.length ? item.media[0].asset+'-bag' : undefined),body:detail(key,item)})),
   ]),
+  {route:precastRoute,title:'Залізобетонні вироби',description:'Каталог груп залізобетонних виробів для запиту ціни та наявності.',body:precastCatalog()},
   {route:'about/',title:'Про компанію',description:'Продаж сипучих матеріалів і холодного асфальту. Доставка та самовивіз.',body:pageTitle('Про компанію','«Столиця & Сервіс» продає будівельні матеріали в мішках і навалом.')+`<section class="wrap block editorial"><figure>${photo('yard','Майданчик завантаження матеріалів',true)}</figure><div><h2>Матеріали й отримання</h2><p>В асортименті — річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Фракції та фасування, вказані на упаковках, наведено в каталозі.</p><p>Перед замовленням можна обговорити потрібний обсяг, доставку на об’єкт або самовивіз.</p>${button('materials/','Переглянути матеріали','line')}</div></section>`},
   {route:'careers/',title:'Кар’єра',description:'Контакти для запитів щодо працевлаштування.',body:pageTitle('Кар’єра','Запити щодо працевлаштування можна обговорити телефоном.')+`<section class="wrap block prose"><h2>Вакансії</h2><p>Наразі на сайті немає опублікованих вакансій. Якщо хочете уточнити можливості працевлаштування, підготуйте короткий запит із вашим досвідом і напрямом роботи.</p>${button(contact('career'),'Підготувати запит','accent')}</section>`},
   {route:'contacts/',title:'Контакти',description:'Телефон Столиця & Сервіс для замовлень та консультацій. Підготуйте запит щодо матеріалів, доставки або техніки.',body:contacts+locationSection},

@@ -344,46 +344,44 @@ const galleryImageSizes = '(max-width: 760px) calc(50vw - 23px), (max-width: 121
 const concreteProduct = catalogs.materials.find(({slug}) => slug === 'concrete');
 const concreteIntro = 'Товарний бетон та залізобетонні вироби.';
 const concreteInquiry = contact('concrete', 'Товарний бетон');
-const landscapeLabels = new Map(precastFamilies.map(([id,name,description]) => [id, {name,description}]));
-landscapeLabels.set('truck', {name:'Товарний бетон',description:'Замовлення бетону'});
+const landscapeLabels = new Map(precastFamilies.map(([id,name]) => [id, name]));
+landscapeLabels.set('truck', 'Товарний бетон');
 
 function concreteLandscape() {
   const shapes = landscapeRegions.map(([id,,,points]) => `<polygon data-object="${id}" points="${points}"/>`).join('');
   const pins = landscapeRegions.map(([id,x,y], index) => {
-    const {name,description} = landscapeLabels.get(id);
+    const name = landscapeLabels.get(id);
+    const href = id === 'truck' ? concreteInquiry : concreteRoute + '#precast-' + id;
     const style = `--x:${x / 1942 * 100}%;--y:${y / 810 * 100}%;--delay:${index * 170}ms`;
-    const attrs = `class="landscape-pin" style="${style}" data-object="${id}" data-label="${e(name)}" data-description="${e(description)}" aria-label="${e(name)}"`;
-    return id === 'truck' ? `<a href="${e(concreteInquiry)}" ${attrs}><span aria-hidden="true">+</span></a>`
-      : `<button type="button" aria-pressed="false" ${attrs}><span aria-hidden="true">+</span></button>`;
+    return `<a class="landscape-pin" style="${style}" data-object="${id}" data-label="${e(name)}" href="${e(href)}" aria-label="${e(name)}"><span aria-hidden="true">+</span></a>`;
   }).join('');
-  const cards = precastFamilies.map(([id,name,description]) => `<article class="material-card precast-card" id="precast-${id}" data-card="${id}">
+  const cards = precastFamilies.map(([id,name,description]) => `<article class="material-card precast-card" id="precast-${id}" data-card="${id}" tabindex="-1" aria-labelledby="precast-title-${id}">
     <div class="material-image"><img src="assets/precast/${id}.webp" width="362" height="362" alt="" loading="lazy" decoding="async"></div>
-    <div class="material-body precast-body"><h3><a href="${concreteRoute}#landscape" data-show-object="${id}">${e(name)}</a></h3>
-    <p>${e(description)}</p><a href="${e(contact('concrete', name))}" aria-label="${e('Підготувати запит: '+name)}">Підготувати запит</a></div>
+    <div class="material-body precast-body"><h3 id="precast-title-${id}">${e(name)}</h3>
+    <table class="precast-specs" aria-labelledby="precast-title-${id}">
+      <tr><th scope="row">Види виробів</th><td>${e(description)}</td></tr>
+      <tr><th scope="row">Розміри й наявність</th><td>За запитом</td></tr>
+    </table>
+    <a href="${e(contact('concrete', name))}" aria-label="${e('Підготувати запит: '+name)}">Підготувати запит</a></div>
   </article>`).join('');
   return `<section class="concrete-division" data-landscape aria-labelledby="concrete-title">
-  <div class="landscape-scroll" id="landscape" tabindex="0" role="region" aria-label="Панорама бетонних виробів">
-    <div class="landscape-scene">
-      <img class="landscape-image" src="assets/precast/landscape-1440.webp" srcset="assets/precast/landscape-960.webp 960w, assets/precast/landscape-1440.webp 1440w, assets/precast/landscape-1942.webp 1942w" sizes="(max-width: 780px) 780px, (max-width: 1800px) 100vw, 1800px" width="1942" height="810" alt="Ілюстративна панорама бетонних конструкцій і бетоновоза" fetchpriority="high" decoding="async">
-      <header class="landscape-heading"><h1 id="concrete-title">Бетон</h1><p>${concreteIntro}</p></header>
-      <a class="button accent landscape-order" href="${e(concreteInquiry)}">Замовити бетон →</a>
-      <div class="landscape-controls" hidden>
-        <svg viewBox="0 0 1942 810" preserveAspectRatio="none" aria-hidden="true">${shapes}</svg>
-        ${pins}<div class="landscape-tip" aria-hidden="true"></div>
+  <div class="landscape-frame">
+    <div class="landscape-scroll" id="landscape" tabindex="0" role="region" aria-label="Панорама бетонних виробів">
+      <div class="landscape-scene">
+        <img class="landscape-image" src="assets/precast/landscape-1440.webp" srcset="assets/precast/landscape-960.webp 960w, assets/precast/landscape-1440.webp 1440w, assets/precast/landscape-1942.webp 1942w" sizes="(max-width: 780px) 780px, (max-width: 1800px) 100vw, 1800px" width="1942" height="810" alt="Ілюстративна панорама бетонних конструкцій і бетоновоза" fetchpriority="high" decoding="async">
+        <header class="landscape-heading"><h1 id="concrete-title">Бетон</h1><p>${concreteIntro}</p></header>
+        <div class="landscape-controls">
+          <svg viewBox="0 0 1942 810" preserveAspectRatio="none" aria-hidden="true" hidden>${shapes}</svg>
+          ${pins}<div class="landscape-tip" aria-hidden="true"></div>
+        </div>
       </div>
     </div>
+    <button class="landscape-motion" type="button" aria-label="Призупинити пульсацію" title="Призупинити пульсацію" aria-pressed="false" hidden><span aria-hidden="true"></span></button>
   </div>
-  <div class="wrap landscape-support">
-    <p class="landscape-swipe">Гортайте панораму ліворуч або праворуч ↔</p>
-    <button class="button line landscape-motion" type="button" aria-pressed="false" hidden>Призупинити пульсацію</button>
-  </div>
-  <div class="wrap landscape-selection">
-    <div role="status"><h2 data-selection-title>Оберіть виріб на панорамі</h2><p data-selection-description>Натисніть зелений плюс або оберіть категорію в каталозі.</p></div>
-    <a class="button accent" data-selection-link href="${concreteRoute}#precast-catalog">Каталог виробів ↓</a>
-  </div>
+  <p class="wrap landscape-swipe">Гортайте панораму ліворуч або праворуч ↔</p>
   <section class="wrap precast-catalog" id="precast-catalog">
     <h2>Залізобетонні вироби</h2>
-    <p class="notice">Ілюстративна панорама. Перелік категорій попередній. Наявність виробів і характеристики уточнюйте за запитом.</p>
+    <p class="notice">Ілюстративна панорама. Перелік категорій попередній.</p>
     <div class="precast-grid">${cards}</div>
   </section></section>`;
 }

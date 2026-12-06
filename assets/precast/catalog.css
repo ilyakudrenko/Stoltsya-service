@@ -1,4 +1,5 @@
 .concrete-division { max-width: 1800px; margin-inline: auto; }
+.landscape-frame { position: relative; }
 .landscape-scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-margin-top: var(--header-height); }
 .landscape-scene { position: relative; min-width: 780px; aspect-ratio: 1942 / 810; isolation: isolate; }
 .landscape-image { display: block; width: 100%; height: auto; }
@@ -22,7 +23,6 @@
 }
 .landscape-heading h1 { font-size: clamp(40px, 4.7vw, 84px); margin: 0; line-height: 1; letter-spacing: -.055em; }
 .landscape-heading p { margin: .45rem 0 0; }
-.landscape-order { position: absolute; z-index: 3; right: 4%; top: 24%; }
 .landscape-controls, .landscape-controls svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .landscape-controls polygon {
   pointer-events: all;
@@ -68,6 +68,8 @@
   box-shadow: 0 2px 6px #0005;
   transition: background-color 320ms var(--nav-ease);
 }
+.landscape-pin:focus-visible { outline: none; }
+.landscape-pin:focus-visible span { outline: 2px solid var(--ink); outline-offset: 3px; }
 .landscape-pin.is-active { scale: 1.18; z-index: 2; }
 .landscape-pin.is-active span { background: var(--accent); color: var(--ink); }
 .landscape-pin::after {
@@ -101,40 +103,64 @@
   font-weight: 750;
 }
 .landscape-tip.is-active { opacity: 1; translate: 0; }
-.landscape-support { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 20px; padding-block: 10px; }
-.landscape-swipe { display: none; color: var(--muted); margin: 0; }
-.landscape-selection {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 1.5rem;
-  border: 1px solid var(--rule);
-  background: var(--concrete);
+.landscape-motion {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--paper);
+  background: color-mix(in srgb, var(--ink) 85%, transparent);
+  border: 1px solid var(--paper);
+  transition: opacity 240ms var(--nav-ease);
 }
-.landscape-selection h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 2rem); }
-.landscape-selection p { margin: .4rem 0 0; }
+.landscape-motion span {
+  width: 12px;
+  height: 14px;
+  border-inline: 3px solid currentColor;
+}
+.landscape-motion[aria-pressed="true"] span {
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .landscape-frame:not(:hover) .landscape-motion:not(:focus-visible) { opacity: .35; }
+}
+.landscape-swipe { display: none; color: var(--muted); padding-block: 10px 0; }
 .precast-catalog { padding-block: clamp(1.75rem, 4vw, 4rem); scroll-margin-top: var(--header-height); }
 .precast-catalog h2 { margin-bottom: .5rem; }
 .precast-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .precast-card img { object-fit: contain; background: white; }
-.precast-card:is(.is-active, .is-selected) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--paper)); }
+.precast-card:is(:target, .is-active) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--paper)); }
 .precast-body { padding: clamp(10px, 1.4vw, 22px); flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
 .precast-body h3 { margin: 0; font-size: clamp(1rem, 1.6vw, 1.4rem); }
-.precast-body p { margin: .65rem 0 1.25rem; }
+.precast-specs {
+  width: 100%;
+  margin: .8rem 0 1rem;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .9rem;
+  line-height: 1.35;
+}
+.precast-specs tr { border-block: 1px solid var(--rule); }
+.precast-specs th, .precast-specs td { padding: .5rem 0; vertical-align: top; }
+.precast-specs th { width: 42%; padding-right: .55rem; font-weight: 650; color: var(--muted); }
 .precast-body > a { margin-top: auto; font-weight: 700; text-underline-offset: .2em; }
 @media (max-width: 1000px) {
   .precast-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 779px) {
-  .landscape-support { justify-content: space-between; }
   .landscape-swipe { display: block; }
 }
 @media (max-width: 540px) {
-  .precast-grid { gap: 10px; }
+  .precast-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .landscape-scene.is-pulsing .landscape-pin::after { animation: none; }
-  .landscape-pin, .landscape-pin span, .landscape-controls polygon, .landscape-tip { transition: none; }
+  .landscape-pin, .landscape-pin span, .landscape-controls polygon, .landscape-tip, .landscape-motion { transition: none; }
 }

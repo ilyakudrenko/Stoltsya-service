@@ -5,10 +5,6 @@ if (division) {
   const scene = division.querySelector('.landscape-scene');
   const controls = scene.querySelector('.landscape-controls');
   const tip = controls.querySelector('.landscape-tip');
-  const summaryTitle = division.querySelector('[data-selection-title]');
-  const summaryDescription = division.querySelector('[data-selection-description]');
-  const summaryLink = division.querySelector('[data-selection-link]');
-  const initialSelection = [summaryTitle.textContent, summaryDescription.textContent, summaryLink.href, summaryLink.textContent];
   const pulse = division.querySelector('.landscape-motion');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const pins = new Map([...controls.querySelectorAll('.landscape-pin')].map(pin => [pin.dataset.object, pin]));
@@ -47,21 +43,13 @@ if (division) {
     positionTip();
   }
 
-  function select(id) {
-    selected = id;
-    const pin = pins.get(id);
-    for (const [key, element] of pins) {
-      if (element instanceof HTMLButtonElement) element.setAttribute('aria-pressed', String(id === key));
-      cards.get(key)?.classList.toggle('is-selected', id === key);
+  function selectFromHash() {
+    const id = location.hash.startsWith('#precast-') ? location.hash.slice('#precast-'.length) : '';
+    selected = cards.has(id) ? id : '';
+    for (const [key, pin] of pins) {
+      if (key === selected) pin.setAttribute('aria-current', 'location');
+      else pin.removeAttribute('aria-current');
     }
-    const state = pin
-      ? [pin.dataset.label, pin.dataset.description, `#precast-${id}`, 'До категорії ↓']
-      : initialSelection;
-    // The site uses an absolute base path, so keep fragment links on this document.
-    summaryTitle.textContent = state[0];
-    summaryDescription.textContent = state[1];
-    summaryLink.href = new URL(state[2], location.href).href;
-    summaryLink.textContent = state[3];
     paint();
   }
 
@@ -86,28 +74,17 @@ if (division) {
     bindHover(shape, id);
     pin.addEventListener('focus', () => { focused = id; paint(); });
     pin.addEventListener('blur', () => { focused = ''; paint(); });
-    if (id !== 'truck') pin.addEventListener('click', () => select(id));
     shape.addEventListener('click', () => pin.click());
   }
 
-  for (const [id, card] of cards) {
-    bindHover(card, id);
-    card.querySelector('[data-show-object]').addEventListener('click', event => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      select(id);
-      const pin = pins.get(id);
-      scrollport.scrollTo({left: pin.offsetLeft - scrollport.clientWidth / 2});
-      scrollport.scrollIntoView({block:'start'});
-      pin.focus({preventScroll:true});
-    });
-  }
+  window.addEventListener('hashchange', selectFromHash);
+  selectFromHash();
 
   division.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     hovered = '';
     focused = '';
-    select('');
+    paint();
   });
   scrollport.addEventListener('scroll', positionTip, {passive:true});
   new ResizeObserver(positionTip).observe(scrollport);
@@ -121,6 +98,7 @@ if (division) {
   pulse.addEventListener('click', () => {
     const paused = pulse.getAttribute('aria-pressed') !== 'true';
     pulse.setAttribute('aria-pressed', String(paused));
+    pulse.title = paused ? 'Відновити пульсацію' : 'Призупинити пульсацію';
     syncMotion();
   });
   document.addEventListener('visibilitychange', syncMotion);
@@ -130,6 +108,6 @@ if (division) {
     syncMotion();
   }, {threshold:.1}).observe(scrollport);
 
-  controls.hidden = false;
+  controls.querySelector('svg').removeAttribute('hidden');
   syncMotion();
 }

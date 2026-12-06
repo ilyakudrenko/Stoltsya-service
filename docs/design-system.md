@@ -58,8 +58,9 @@ Provide the licensed EPS (keep it outside the repository), or `grandico-crate.sv
 | SMS | `message-circle` | Tabler Outline | v3.34.1 | `assets/icons/tabler/message-circle.svg` | 20 px | SMS buttons | Available, MIT |
 | Expand | `chevron-down` | Tabler Outline | v3.34.1 | `assets/icons/tabler/chevron-down.svg` | 20 px | Inquiry disclosure | Available, MIT |
 | Copy | `copy` | Tabler Outline | v3.34.1 | `assets/icons/tabler/copy.svg` | 20 px | Copy SMS draft | Available, MIT |
-| Forward | `arrow-right` | Tabler Outline | Official library | — | 16–24 px | Future forward control | Planned, MIT |
-| Back | `arrow-left` | Tabler Outline | Official library | — | 16–24 px | Future back control | Planned, MIT |
+| Forward | `arrow-right` | Tabler Outline | v3.34.1 | `assets/icons/tabler/arrow-right.svg` | 20 px | Next process photo | Active, MIT |
+| Back | `arrow-left` | Tabler Outline | v3.34.1 | `assets/icons/tabler/arrow-left.svg` | 20 px | Previous process photo | Active, MIT |
+| External map | `arrow-up-right` | Tabler Outline | v3.34.1 | `assets/icons/tabler/arrow-up-right.svg` | 20 px | Google Maps button | Active, MIT |
 | Mobile navigation | `menu-2` | Tabler Outline | Official library | — | 16–24 px | Future labeled navigation control | Planned, MIT |
 | Close | `x` | Tabler Outline | Official library | — | 16–24 px | Future dismiss control | Planned, MIT |
 | Confirmation | `check` | Tabler Outline | Official library | — | 16–24 px | Future feedback beside status text | Planned, MIT |
@@ -142,6 +143,20 @@ Start visible, close desktop hover panels when hiding and keep the header visibl
 
 Retain the layered Grid Signal entrance on the homepage and the existing view transitions, photo reveals, and catalog FLIP motion. Preserve usable HTML without animation and the `prefers-reduced-motion` fallback. The ordering disclosure uses native behavior and a switched chevron with no added animation timeline.
 
+## Industrial Process — Floating Arrows V2
+
+The «Від фасування до відвантаження» section presents the three original photographs in order, using `yard.webp`, `stone.webp`, and `delivery.webp`. Use the shared 1440 px maximum wrap, 1.1fr/1fr desktop columns and a `clamp(34px, 5vw, 90px)` gap. At 850 px and below, stack the gallery above the existing text and company link. Use a sharp 16:10 media frame, changing to 4:3 on narrow screens, with cover fitting and stable dimensions. The right-hand stage list is superseded.
+
+- **Arrows.** Place approved Tabler arrows at vertical center, inside 44 × 44 px square buttons with 16 px side insets. At 600 px and below, use 40 × 40 px buttons and 10 px insets. Use 87.5% Dark over the photograph, a translucent Paper border and Paper icons. Use Accent and On Accent for interactive feedback.
+- **Progress.** Place three clickable 32 × 4 px segments at the upper right, with 5 px gaps and 8 px Dark container padding. Small-screen segments are 22 px wide. Enlarge hit areas without changing the visible bars. Use Accent for prior stages and the current left-to-right fill. Use a subdued Paper and Dark mix for upcoming stages.
+- **Caption.** Place the current Ukrainian stage at the lower left. Use Paper on Dark, 700 weight, 15 px type (14 px on small screens) and 9 × 14 px padding. Update it with the selected slide.
+
+`scripts/build.mjs` renders the initial photograph, caption and semantic buttons. `catalog.js` uses one frame-based clock for the 5000 ms interval and the `--process-progress` fill. Pause and retain accumulated time on hover, visible keyboard focus, offscreen placement, inactive tabs and page exit. Resume from the same progress. Manual selection resets the clock. Use previous/next, a click or tap on the photo, direct segment selection, Left and Right keys, or a predominantly horizontal touch swipe of at least 45 px. Wrap in either direction. Wait for the image to decode before activating it.
+
+In `style.css`, `.process-slide.is-active` fades to full opacity over 500 ms and settles from scale 1.015 over 650 ms. Both use `--nav-ease` (`cubic-bezier(.22,.75,.22,1)`). Keep inactive slides out of the accessibility tree and announce manual changes only. Reduced motion disables autoplay and animating the images. The first photo and caption render without JavaScript.
+
+The approved interface omits pause/play controls, a numeric counter, a separate stage list and any thumbnail toolbar.
+
 ## Homepage Hero — Industrial Panorama
 
 **Approved direction.** Use a continuous dark industrial scene with left-aligned type and a real text and action layer. The existing homepage wordmark and navigation take Paper text on the same Dark surface as the hero. The header uses the Accent primary request action. Interior pages retain their light header.
@@ -174,6 +189,27 @@ This layered entrance supersedes the three-panel reveal and the single-image Gri
 `catalog.js` measures the existing SVG and clones the 8 px square into its 44 px grid, using the zero-based `--col` and `--row` positions. The prototype specifies per-square resting opacity `min(.84, .28 + col × .065 + row × .04)`. Production squares end at opacity 1 inside the existing group opacity and mask so the restored static pattern has exactly its approved intensity and geometry. The generated markup in `scripts/build.mjs` retains that static pattern as the no-script and reduced-motion state. `style.css` applies the keyframes only while `.grid-signal-enter` is present.
 
 The entrance starts once per new homepage visit after both image layers decode, with no scroll, resize, or hover replay. During decoding, the copy and actions are interactive in their opening position. If either image is still not ready after 1200 ms, the entrance is skipped and the static composition is restored. Back and Forward restoration keep the final state. A new homepage arrival skips the incoming native snapshot when Grid Signal is eligible, so the two entrances do not compete. Other site transitions stay active. Reduced motion, blocked JavaScript, and failed image initialization retain the static hero and usable links. The transient square nodes are discarded after the entrance.
+
+## Equipment Showcase — Industrial Equipment Fade
+
+This secondary homepage showcase uses Industrial Panorama’s dark surface and masked photography. Industrial Panorama remains the primary cinematic hero. Industrial Equipment Fade retains the original photo colors and uses a restrained, stable composition. The former hard-edged equipment photo is superseded.
+
+- **Composition.** Keep the Manrope section heading, supporting IBM Plex Sans copy and existing inverse outline CTA on the left within the shared wrap. Use Dark for the whole section, Paper for the title and Surface for supporting copy. The «ТЕХНІКА» eyebrow shares the hero’s Accent line, 2 px border and .13em tracking, with a minimum line width of 104 px. Set the desktop content area to `clamp(390px, 36vw, 520px)` minimum height.
+- **Photo.** Reuse the original `assets/delivery.webp` and existing responsive versions. Fit it to the right with a `center 53%` focal point and a non-destructive `brightness(.84) saturate(.92) contrast(1.04)` treatment that retains its red panels. The plane is 68% of the section up to 1000 px, reduced to 64% at 761–1000 px.
+- **Blending.** Intersect horizontal and vertical linear masks, each fully transparent at its outer edges. The opaque band spans 31–89% horizontally (38–89% on tablet) and 23–78% vertically. At 760 px and below, stack the photo beneath the copy and CTA in a centered 1.55:1 plane, capped at 510 px wide. The mobile opaque bands are 9–91% horizontally and 20–76% vertically.
+- **Grid.** Reuse the hero’s 8 px squares on a 44 px grid. Position them in the upper right of the visual plane, masked diagonally, at .27 opacity on desktop and .19 on mobile. Keep them decorative, unfocusable and outside pointer hit testing.
+- **Motion.** Reuse the existing observer in `catalog.js` for the one-time 560 ms image reveal. In the showcase, `.fleet-photo` fades from .55 opacity to 1 with `--motion-ease`, preserving the edge masks throughout. Reduced motion shows the final composition immediately. The grid and vehicle have no independent entrance animation. The component is rendered by `scripts/build.mjs` and styled through the `.fleet-*` selectors in `style.css`.
+
+## Industrial Location — Map Panorama
+
+Use the shared `locationPanorama()` template in `scripts/build.mjs` before the final sales CTA on the homepage and after the inquiry on Contacts. The same `companyLocations` records in `src/content.mjs` carry the company name, canonical logo, external Google Maps URL and the verified address and coordinate fields. A verified Place ID can be stored when available.
+
+- **Layout.** Use the Dark surface and the shared wrap up to 1440 px, with up to 54 px vertical padding. Set the tracked Accent eyebrow to 13 px with a 2 px rule. The Manrope heading is `clamp(34px, 4vw, 56px)`; align the supporting copy to the right on desktop. Use a sharp 3.2:1 panorama with a 390 px minimum map height. Inset the stationary panel 24 px and give it a 3 px Accent top edge, 25 px padding, a width of 35% capped at 320 px and an 82% Dark translucent backdrop. Keep the text and controls opaque. Below 851 px, stack the heading and copy, then the map and a 16 px padded panel with 12 px separation.
+- **Map UI.** In `location-map.js`, use a Leaflet geographic marker for the verified pickup coordinates when available. Otherwise label the user-supplied Street View point in the popup. The 48 × 55 px pin surrounds the supplied SVG logo with Dark and Accent. Its Paper popup has the name, verified address where available, and the external link. Open initially on desktop, leaving room beside the panel. Use visible attribution and square 39 px controls at the lower right, 44 px on mobile. Recenter to zoom 16 with the panel offset on desktop. Keep ordinary wheel scrolling, allow pointer dragging and two-finger touch navigation, and retain normal one-finger page scrolling. Use Ukrainian names and visible keyboard focus. Zoom and recenter controls do not animate.
+- **Verification and fallback.** The supplied Google Maps URL resolves to Street View camera coordinates 50.3858773, 30.3974215. They are stored separately as `referenceView`, which anchors the labeled panorama marker until a pickup point is verified. Keep the pickup address empty pending confirmation and keep the direct Google Maps CTA available. If the script or tiles fail, show the map status with the same external action.
+- **Loading and provider.** `catalog.js` imports `location-map.js` when the map viewport intersects the page viewport. The controller loads the vendored stable Leaflet 1.9.4 bundle (BSD-2-Clause, `assets/vendor/leaflet/LICENSE`) and requests [OpenStreetMap standard raster tiles](https://operations.osmfoundation.org/policies/tiles/) over HTTPS. These are best-effort shared infrastructure with no SLA or key. Request only tiles required by the interactive viewport, send the browser referrer and respect cache headers. Render [OpenStreetMap contributor attribution](https://www.openstreetmap.org/copyright) on the map. For traffic beyond the policy’s scope, configure a suitable tile provider and its attribution together in `location-map.js`. No map feature calls device geolocation. The privacy page describes external requests.
+
+All future company-location maps must reuse the approved Map Panorama component and centralized verified location data. Do not introduce independently styled maps or duplicated location coordinates without explicit approval.
 
 ## Governance
 

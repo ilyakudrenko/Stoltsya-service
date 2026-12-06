@@ -394,50 +394,207 @@ if ('IntersectionObserver' in window && !motionPreference.matches) {
   }
 }
 
+const locationMaps = document.querySelectorAll('[data-location-map]');
+if (locationMaps.length && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      const component = entry.target.closest('[data-location-map]');
+      import(new URL(component.getAttribute('data-module'), document.baseURI).href)
+        .then(module => module.mountLocationMap(component))
+        .catch(() => {
+          const status = component.querySelector('.location-status');
+          status.textContent = 'Карта тимчасово недоступна. Відкрийте локацію в Google Maps.';
+          status.hidden = false;
+        });
+    }
+  });
+  locationMaps.forEach(component => observer.observe(component.querySelector('.location-stage')));
+}
+
 const process = document.querySelector('[data-process]');
-if (process) {
-  const stages = [...process.querySelectorAll('a[data-stage]')];
-  const frames = [...process.querySelectorAll('.process-frame')].filter((frame) => frame instanceof HTMLElement);
-  stages[0].setAttribute('aria-current', 'step');
-  let current = frames[0];
-  let handoff;
+if (process instanceof HTMLElement) {
+  const photos = [...process.querySelectorAll('.process-slide')];
+  const segments = [...process.querySelectorAll('[data-process-slide]')];
+  const photoButton = process.querySelector('.process-photo-next');
+  const caption = process.querySelector('.process-caption');
+  const announcement = process.querySelector('[role="status"]');
+  const duration = 5000;
+  const ready = new Set();
+  const unavailable = new Set();
+  let active = 0;
+  let elapsed = 0;
+  let frame = 0;
+  let clockAt = 0;
+  let inViewport = false;
+  let pageActive = true;
+  let hovered = false;
+  /** @type {{index:number, announce:boolean}|null} */
+  let pending = null;
+  /** @type {{id:number, x:number, y:number}|null} */
+  let swipe = null;
+  let suppressPhotoClick = false;
+
+  const wrap = (index) => (index + photos.length) % photos.length;
+  const paintProgress = () => process.style.setProperty('--process-progress', String(elapsed / duration));
+  const canPlay = () => pageActive && process.isConnected && inViewport && !document.hidden &&
+    !motionPreference.matches && !hovered && !swipe && !process.querySelector(':focus-visible') &&
+    ready.has(active) && !pending && photos.length - unavailable.size > 1;
+
+  function syncPlayback() {
+    if (canPlay()) {
+      if (!frame) {
+        clockAt = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    } else if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      elapsed = Math.min(duration, elapsed + performance.now() - clockAt);
+      paintProgress();
+    }
+  }
+
+  function renderSlide(announce) {
+    photos.forEach((photo, index) => {
+      photo.classList.toggle('is-active', index === active);
+      if (index === active) photo.removeAttribute('aria-hidden');
+      else photo.setAttribute('aria-hidden', 'true');
+      segments[index].classList.toggle('is-complete', index < active);
+      if (index === active) segments[index].setAttribute('aria-current', 'true');
+      else segments[index].removeAttribute('aria-current');
+    });
+    const label = photos[active].getAttribute('data-caption');
+    caption.textContent = label;
+    if (announce) announcement.textContent = label;
+    paintProgress();
+  }
+
+  function selectSlide(index, announce = false) {
+    index = wrap(index);
+    if (unavailable.has(index)) return;
+    if (!ready.has(index)) {
+      pending = {index, announce};
+      syncPlayback();
+      return;
+    }
+    const changed = index !== active;
+    pending = null;
+    active = index;
+    elapsed = 0;
+    clockAt = performance.now();
+    renderSlide(announce && changed);
+    syncPlayback();
+  }
+
+  function tick(now) {
+    frame = 0;
+    elapsed = Math.min(duration, elapsed + Math.max(0, now - clockAt));
+    clockAt = now;
+    paintProgress();
+    if (!canPlay()) return;
+    if (elapsed === duration) {
+      let index = wrap(active + 1);
+      while (unavailable.has(index)) index = wrap(index + 1);
+      selectSlide(index);
+    } else {
+      frame = requestAnimationFrame(tick);
+    }
+  }
+
+  photos.forEach((slide, index) => {
+    const image = slide.querySelector('img');
+    const failed = () => {
+      unavailable.add(index);
+      if (pending?.index === index) pending = null;
+      syncPlayback();
+    };
+    const prepare = async () => {
+      if (!image.naturalWidth) return failed();
+      try { await image.decode?.(); }
+      catch { return failed(); }
+      ready.add(index);
+      if (pending?.index === index) selectSlide(index, pending.announce);
+      else syncPlayback();
+    };
+    if (image.complete) prepare();
+    else {
+      image.addEventListener('load', prepare, {once:true});
+      image.addEventListener('error', failed, {once:true});
+    }
+  });
 
   process.addEventListener('click', (event) => {
-    if (!(event instanceof MouseEvent) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const stage = event.target instanceof Element && event.target.closest('a[data-stage]');
-    if (!(stage instanceof HTMLAnchorElement)) return;
-    const next = frames.find((frame) => frame.id === stage.dataset.stage);
-    if (!next) return;
-    event.preventDefault();
-    if (next === current) return;
-
-    handoff?.cancel();
-    const previous = current;
-    const forward = frames.indexOf(next) > frames.indexOf(previous);
-    current = next;
-    for (const frame of frames) {
-      frame.hidden = frame !== next;
-      frame.classList.remove('process-outgoing');
-      frame.removeAttribute('aria-hidden');
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button === photoButton && suppressPhotoClick && event.detail) {
+      suppressPhotoClick = false;
+      return;
     }
-    stages.forEach((link) => link.removeAttribute('aria-current'));
-    stage.setAttribute('aria-current', 'step');
-    process.setAttribute('data-active-stage', String(frames.indexOf(next)));
-    if (!motionEnabled()) return;
-
-    previous.hidden = false;
-    previous.classList.add('process-outgoing');
-    previous.setAttribute('aria-hidden', 'true');
-    handoff = next.animate(
-      [{clipPath: forward ? 'inset(0 0 100% 0)' : 'inset(100% 0 0 0)'}, {clipPath: 'inset(0)'}],
-      {duration: 520, easing: actuator},
-    );
-    handoff.finished.then(() => {
-      previous.hidden = true;
-      previous.classList.remove('process-outgoing');
-      previous.removeAttribute('aria-hidden');
-    }, () => {});
+    const index = button.getAttribute('data-process-slide');
+    const step = button.dataset.processAction === 'prev' ? -1 : 1;
+    selectSlide(index === null ? (pending?.index ?? active) + step : Number(index), true);
   });
+  process.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    selectSlide((pending?.index ?? active) + (event.key === 'ArrowLeft' ? -1 : 1), true);
+  });
+  process.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'touch') return;
+    hovered = true;
+    syncPlayback();
+  });
+  process.addEventListener('pointerleave', () => {
+    hovered = false;
+    syncPlayback();
+  });
+  process.addEventListener('focusin', syncPlayback);
+  process.addEventListener('focusout', () => queueMicrotask(syncPlayback));
+
+  photoButton.addEventListener('pointerdown', (event) => {
+    suppressPhotoClick = false;
+    if (!event.isPrimary || event.pointerType !== 'touch') return;
+    swipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    syncPlayback();
+  });
+  photoButton.addEventListener('pointerup', (event) => {
+    if (swipe?.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy)) {
+      suppressPhotoClick = true;
+      selectSlide((pending?.index ?? active) + (dx < 0 ? 1 : -1), true);
+    }
+    syncPlayback();
+  });
+  photoButton.addEventListener('pointercancel', (event) => {
+    if (swipe?.id !== event.pointerId) return;
+    swipe = null;
+    syncPlayback();
+  });
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      inViewport = entry.isIntersecting;
+      syncPlayback();
+    });
+    observer.observe(process);
+  }
+  document.addEventListener('visibilitychange', syncPlayback);
+  motionPreference.addEventListener('change', syncPlayback);
+  window.addEventListener('pagehide', () => {
+    pageActive = false;
+    syncPlayback();
+  });
+  window.addEventListener('pageshow', () => {
+    pageActive = true;
+    syncPlayback();
+  });
+  process.querySelectorAll('[hidden]').forEach(control => control.removeAttribute('hidden'));
 }
 
 const form = document.querySelector('#inquiry-form');

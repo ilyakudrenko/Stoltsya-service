@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { company, sections, catalogs, inquiryTopics } from '../src/content.mjs';
+import { company, companyLocations, sections, catalogs, inquiryTopics } from '../src/content.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const e = escape;
 const sitePath = new URL(company.url).pathname;
-const logo = 'assets/stolytsia-servis-logo.svg';
-const assetUrls = Object.fromEntries(await Promise.all(['style.css', 'catalog.js', logo].map(async (file) => {
+const logo = company.logo;
+const assetUrls = Object.fromEntries(await Promise.all(['style.css', 'catalog.js', 'location-map.js', logo].map(async (file) => {
   const revision = createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 12);
   return [file, `${file}?v=${revision}`];
 })));
@@ -34,7 +34,7 @@ const orderingContacts = [
   {title:'Матеріали та послуги', description:'Пісок, щебінь, керамзит, доставка та інші послуги.', industrialIcon:'assets/icons/tabler/package.svg', destination:company},
   {title:inquiryTopics.concrete, description:'Консультація, розрахунок вартості та замовлення бетону.', industrialIcon:'assets/icons/openclipart/cement-truck.svg', destination:dedicatedContacts.find(({topic}) => topic === 'concrete')},
 ];
-const interfaceIcons = Object.fromEntries(await Promise.all(['phone','message-circle','chevron-down','copy','package'].map(async (name) => {
+const interfaceIcons = Object.fromEntries(await Promise.all(['phone','message-circle','chevron-down','copy','package','arrow-left','arrow-right','arrow-up-right'].map(async (name) => {
   const svg = await readFile(`assets/icons/tabler/${name}.svg`, 'utf8');
   return [name, svg.slice(svg.indexOf('<svg')).trim().replace('<svg', '<svg class="interface-icon" aria-hidden="true" focusable="false"')];
 })));
@@ -59,11 +59,11 @@ const orderingSteps = [
 const brand = (size) => `<a class="brand" href="./"><img class="brand-logo" src="${logo}" alt="" width="${size}" height="${size}"><span>СТОЛИЦЯ <b>&amp;</b> СЕРВІС<small>БУДІВЕЛЬНІ МАТЕРІАЛИ</small></span></a>`;
 const responsiveWidths = {truck:1200, aggregate:1200, delivery:1200, yard:1200, loader:960,
   'concrete-mixer':1200, 'concrete-batching':1200, 'concrete-loading':1200, 'concrete-unloading':1200};
-function photo(file, alt, priority = false, thumbnail = false) {
+function photo(file, alt, priority = false, thumbnail = false, sizes = '(max-width: 760px) 100vw, (min-width: 1540px) 780px, 52vw') {
   const width = responsiveWidths[file];
   const src = `assets/${file}${thumbnail ? '-480' : ''}.webp`;
   const responsive = width && !thumbnail
-    ? ` srcset="assets/${file}-480.webp 480w, assets/${file}-760.webp 760w, ${src} ${width}w" sizes="(max-width: 760px) 100vw, (min-width: 1540px) 780px, 52vw"`
+    ? ` srcset="assets/${file}-480.webp 480w, assets/${file}-760.webp 760w, ${src} ${width}w" sizes="${sizes}"`
     : '';
   return `<img src="${src}"${responsive} alt="${e(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
@@ -218,19 +218,61 @@ const processPhotos = [
   ['stone','Фасування в мішки','Фасований щебінь на піддоні'],
   ['delivery','Відвантаження','Вантажівка з гідравлічним маніпулятором'],
 ];
-const processOverview = `<section class="overview"><div class="wrap editorial process" data-process>
-  <figure class="process-view" data-reveal="photo">${processPhotos.map(([file,label,alt],index) =>
-    `<div class="process-frame" id="process-photo-${file}"${index ? ' hidden' : ''}>${photo(file,alt)}<span class="process-caption">${label}</span></div>`).join('')}<div class="process-meter" aria-hidden="true"><i></i><i></i><i></i></div></figure>
+const processOverview = `<section class="overview"><div class="wrap editorial process">
+  <div class="process-view" data-process role="group" aria-label="Етапи роботи з матеріалами">
+    <div class="process-images">${processPhotos.map(([file,label,alt],index) =>
+      `<div class="process-slide${index === 0 ? ' is-active' : ''}" data-caption="${e(label)}"${index ? ' aria-hidden="true"' : ''}>${photo(file,alt)}</div>`).join('')}</div>
+    <button type="button" class="process-photo-next" data-process-action="next" aria-label="Переглянути наступне фото" hidden></button>
+    <button type="button" class="process-arrow process-prev" data-process-action="prev" aria-label="Попереднє фото" hidden>${interfaceIcon('arrow-left')}</button>
+    <button type="button" class="process-arrow process-next" data-process-action="next" aria-label="Наступне фото" hidden>${interfaceIcon('arrow-right')}</button>
+    <div class="process-meter" role="group" aria-label="Фотографії етапів" hidden>${processPhotos.map(([,label],index) =>
+      `<button type="button" data-process-slide="${index}" aria-label="${e(label)}"${index === 0 ? ' aria-current="true"' : ''}><span aria-hidden="true"></span></button>`).join('')}</div>
+    <span class="process-caption">${processPhotos[0][1]}</span>
+    <span class="visually-hidden" role="status"></span>
+  </div>
   <div><h2>Від фасування до відвантаження</h2><p>«Столиця &amp; Сервіс» продає будівельні матеріали у мішках і навалом. Можна замовити доставку або забрати погоджений обсяг самостійно.</p>
-  <ol class="process-stages" aria-label="Етапи роботи з матеріалами">${processPhotos.map(([file,label]) =>
-    `<li><a href="assets/${file}.webp" data-stage="process-photo-${file}">${label}</a></li>`).join('')}</ol>
   <a href="about/">Про компанію</a></div></div></section>`;
+
+function locationPanorama(location) {
+  const hasPin = Number.isFinite(location.latitude) && Number.isFinite(location.longitude);
+  return `<section class="location-section" id="${e(location.id)}" aria-labelledby="${e(location.id)}-title">
+  <div class="wrap">
+    <header class="location-heading"><div><p class="location-eyebrow">ЛОКАЦІЯ</p><h2 id="${e(location.id)}-title">Де нас знайти</h2></div><p>Знайдіть нашу локацію та відкрийте її в Google Maps.</p></header>
+    <div class="location-panorama" data-location-map="${e(JSON.stringify(location))}" data-module="${e(assetUrls['location-map.js'])}">
+      <div class="location-stage">
+        <div class="location-map" role="region" aria-label="${hasPin ? 'Карта розташування компанії' : 'Карта з точкою панорами'}"></div>
+        <p class="location-status" role="status">Панораму можна переглянути в Google Maps.</p>
+        <div class="location-controls" role="group" aria-label="Керування картою" hidden>
+          <button type="button" data-map-action="in" aria-label="Збільшити масштаб" title="Збільшити масштаб">+</button>
+          <button type="button" data-map-action="out" aria-label="Зменшити масштаб" title="Зменшити масштаб">−</button>
+          <button type="button" data-map-action="reset" aria-label="${hasPin ? 'Повернутися до розташування компанії' : 'Повернутися до точки панорами'}" title="${hasPin ? 'Повернутися до розташування компанії' : 'Повернутися до точки панорами'}">⌖</button>
+        </div>
+      </div>
+      <div class="location-panel">
+        <h3>${e(location.name)}</h3>${hasPin && location.address ? `<p class="location-address">${e(location.address)}</p>` : ''}
+        <p>Плануєте самовивіз? Узгодьте адресу, час та обсяг замовлення перед поїздкою.</p>
+        ${hasPin ? '' : '<p class="location-note">Позначка показує точку з Google Maps. Адресу самовивозу уточніть перед поїздкою.</p>'}
+        <a class="button accent location-link" href="${e(location.googleMapsUrl)}" target="_blank" rel="noopener">Відкрити в Google Maps${interfaceIcon('arrow-up-right')}</a>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+const locationSection = companyLocations.map(locationPanorama).join('');
 
 const home = hero + directions + processOverview + `
 <section class="block material-section"><div class="wrap"><div class="section-heading"><h2>Каталог матеріалів</h2><p>Оберіть матеріал і зателефонуйте, щоб уточнити ціну та наявність.</p></div>${materialCatalog()}${button('materials/','Увесь каталог','line')}</div></section>
-<section class="fleet"><div class="wrap editorial"><div><h2>Техніка для матеріалів</h2><p>Вантажівка з маніпулятором, самоскид і фронтальний навантажувач. Обговоріть задачу й уточніть можливість залучення техніки.</p>${button('equipment/','Переглянути техніку','outline')}</div><figure data-reveal="photo">${photo('delivery','Вантажівка з маніпулятором, вигляд збоку')}</figure></div></section>
+<section class="fleet" aria-labelledby="fleet-title">
+<div class="wrap fleet-layout"><div class="fleet-content"><p class="fleet-kicker">ТЕХНІКА</p><h2 id="fleet-title">Техніка для матеріалів</h2><p class="fleet-description">Вантажівка з маніпулятором, самоскид і фронтальний навантажувач. Обговоріть задачу й уточніть можливість залучення техніки.</p>${button('equipment/','Переглянути техніку','outline')}</div></div>
+<div class="fleet-visual">
+  <figure class="fleet-photo" data-reveal="photo">${photo('delivery','Вантажівка з маніпулятором, вигляд збоку',false,false,'(max-width: 760px) min(100vw, 510px), (max-width: 1000px) 64vw, min(68vw, 1000px)')}</figure>
+  <svg class="fleet-grid" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#hero-grid-cell)"/></svg>
+</div>
+</section>
 <section class="wrap block"><div class="section-heading"><h2>Фасування та доставка</h2><p>Заздалегідь погодьте обсяг і спосіб отримання.</p></div>${list('services')}</section>
 <section class="overview"><div class="wrap editorial"><figure data-reveal="photo">${photo('loader','Ківш навантажувача над бункером')}</figure><div><h2>На майданчику</h2><p>Фото завантаження матеріалів і підготовки фасованого щебеню до відвантаження.</p>${navLink('projects/','Фото та портфоліо')}</div></div></section>
+${locationSection}
 ${band('Уточніть ціну та умови постачання','Вкажіть матеріал, потрібний обсяг і населений пункт.','quote')}`;
 
 const topicBySection = {materials:'quote',services:'delivery',equipment:'equipment',projects:'construction'};
@@ -313,8 +355,8 @@ const pages = [
   ]),
   {route:'about/',title:'Про компанію',description:'Продаж сипучих матеріалів і холодного асфальту. Доставка та самовивіз.',body:pageTitle('Про компанію','«Столиця & Сервіс» продає будівельні матеріали в мішках і навалом.')+`<section class="wrap block editorial"><figure>${photo('yard','Майданчик завантаження матеріалів',true)}</figure><div><h2>Матеріали й отримання</h2><p>В асортименті — річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Фракції та фасування, вказані на упаковках, наведено в каталозі.</p><p>Перед замовленням можна обговорити потрібний обсяг, доставку на об’єкт або самовивіз.</p>${button('materials/','Переглянути матеріали','line')}</div></section>`},
   {route:'careers/',title:'Кар’єра',description:'Контакти для запитів щодо працевлаштування.',body:pageTitle('Кар’єра','Запити щодо працевлаштування можна обговорити телефоном.')+`<section class="wrap block prose"><h2>Вакансії</h2><p>Наразі на сайті немає опублікованих вакансій. Якщо хочете уточнити можливості працевлаштування, підготуйте короткий запит із вашим досвідом і напрямом роботи.</p>${button(contact('career'),'Підготувати запит','accent')}</section>`},
-  {route:'contacts/',title:'Контакти',description:'Телефон Столиця & Сервіс для замовлень та консультацій. Підготуйте запит щодо матеріалів, доставки або техніки.',body:contacts},
-  {route:'privacy/',title:'Політика конфіденційності',description:'Як сайт працює з даними під час підготовки запиту.',body:pageTitle('Політика конфіденційності','Інформація про роботу форми й зовнішніх застосунків.')+`<section class="wrap block prose"><h2>Дані у формі</h2><p>Ім’я, телефон і деталі, які ви вводите, використовуються у вашому браузері для підготовки тексту. Форма не передає ці поля на сервер. Ви самі вирішуєте, чи копіювати текст і чи надсилати його через SMS.</p><h2>Зв’язок і хостинг</h2><p>Під час дзвінка чи надсилання SMS застосовуються умови вашого оператора або застосунку. Вебсайт розміщено на GitHub Pages. Інформацію про роботу хостингу з даними дивіться у <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">заяві GitHub про конфіденційність</a>.</p><h2>Запитання про дані</h2><p>Щодо даних, переданих під час спілкування з компанією, звертайтеся за номером ${phone()}.</p></section>`},
+  {route:'contacts/',title:'Контакти',description:'Телефон Столиця & Сервіс для замовлень та консультацій. Підготуйте запит щодо матеріалів, доставки або техніки.',body:contacts+locationSection},
+  {route:'privacy/',title:'Політика конфіденційності',description:'Як сайт працює з даними під час підготовки запиту.',body:pageTitle('Політика конфіденційності','Інформація про роботу форми й зовнішніх застосунків.')+`<section class="wrap block prose"><h2>Дані у формі</h2><p>Ім’я, телефон і деталі, які ви вводите, використовуються у вашому браузері для підготовки тексту. Форма не передає ці поля на сервер. Ви самі вирішуєте, чи копіювати текст і чи надсилати його через SMS.</p><h2>Зв’язок і хостинг</h2><p>Під час дзвінка чи надсилання SMS застосовуються умови вашого оператора або застосунку. Вебсайт розміщено на GitHub Pages. Інформацію про роботу хостингу з даними дивіться у <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">заяві GitHub про конфіденційність</a>.</p><h2>Карта й зовнішні посилання</h2><p>Коли блок карти з’являється на екрані, браузер запитує фрагменти карти в OpenStreetMap. Постачальник отримує IP-адресу та стандартні дані вебзапиту. Карта не запитує геолокацію пристрою і не передає дані з форми. Деталі наведено в <a href="https://osmfoundation.org/wiki/Privacy_Policy">політиці конфіденційності OpenStreetMap Foundation</a>. За посиланням Google Maps ви переходите на окремий сервіс Google.</p><h2>Запитання про дані</h2><p>Щодо даних, переданих під час спілкування з компанією, звертайтеся за номером ${phone()}.</p></section>`},
   {route:'404.html',title:'Сторінку не знайдено',description:'Поверніться на головну або перегляньте каталог будівельних матеріалів.',noindex:true,body:pageTitle('Сторінку не знайдено','Перевірте адресу або перейдіть до каталогу матеріалів.')+`<div class="wrap block actions">${button('./','На головну','accent')}${button('materials/','До каталогу','line')}</div>`},
 ];
 

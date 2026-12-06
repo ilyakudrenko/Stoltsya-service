@@ -6,7 +6,7 @@ See the [design system](docs/design-system.md) before changing UI components.
 
 ## Development
 
-Requires Node.js 20+. There are no application dependencies or runtime configuration.
+Requires Node.js 20+. The build has no package-install step. The browser loads the vendored Leaflet library when the map enters the viewport, then requests OpenStreetMap tiles.
 
 ```sh
 node scripts/build.mjs
@@ -18,6 +18,7 @@ Open http://127.0.0.1:8766/Stoltsya-service/. Run the build again after editing 
 - `src/content.mjs`: company contact information, canonical URL, catalog copy, product attributes and photo references.
 - `scripts/build.mjs`: page templates, navigation, metadata, sitemap and robots.
 - `style.css` and `catalog.js`: shared layouts, navigation, catalog filters and inquiry flow.
+- `location-map.js`: viewport-loaded interactive location map and fallback.
 - `assets/`: supplied photographs and font files with licenses.
 - Generated HTML, sitemap and robots files are committed because GitHub Pages serves the root directly.
 

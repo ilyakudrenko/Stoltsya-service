@@ -1,10 +1,23 @@
 export const company = {
   name: 'Столиця & Сервіс',
+  logo: 'assets/stolytsia-servis-logo.svg',
   phone: '+380 (50) 511 05 06',
   tel: 'tel:+380505110506',
   sms: 'sms:+380505110506',
   url: 'https://ilyakudrenko.github.io/Stoltsya-service/',
 };
+
+export const companyLocations = [{
+  id: 'company-location',
+  name: company.name,
+  logo: company.logo,
+  googleMapsUrl: 'https://maps.app.goo.gl/VKd31S84yYYxBvQa8',
+  address: null,
+  latitude: null,
+  longitude: null,
+  // The supplied link opens Street View. This marks the shared panorama point.
+  referenceView: {latitude: 50.3858773, longitude: 30.3974215},
+}];
 
 export const sections = {
   materials: {title:'Будівельні матеріали', nav:'Матеріали', intro:'Сипучі матеріали та холодний асфальт. Підберіть потрібну фракцію чи фасування та уточніть наявність перед замовленням.', image:'aggregate', alt:'Щебінь крупним планом'},

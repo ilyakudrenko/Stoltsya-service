@@ -19,6 +19,8 @@ const mobileNavigation = matchMedia('(max-width: 820px)');
 const hoverNavigation = matchMedia('(hover: hover) and (pointer: fine)');
 /** @type {HTMLDetailsElement|null} */
 let activeMenu = null;
+/** @type {Element|null} */
+let navigationPress = null;
 let menuPinned = false;
 /** @type {ReturnType<typeof setTimeout>|undefined} */
 let closeTimer;
@@ -45,6 +47,20 @@ menuToggle.addEventListener('click', () => {
   setMobileMenu(!navigation.classList.contains('open'));
 });
 
+/** @param {PointerEvent} event */
+function updateNavigationPointer(event) {
+  const touch = event.pointerType === 'touch';
+  if (navigation.hasAttribute('data-touch') !== touch) navigation.toggleAttribute('data-touch', touch);
+}
+
+header.addEventListener('pointerdown', (event) => {
+  updateNavigationPointer(event);
+  const target = event.target;
+  navigationPress = target instanceof Element ? target.closest('summary, a, .menu-toggle') : null;
+});
+header.addEventListener('pointercancel', () => { navigationPress = null; });
+navigation.addEventListener('pointermove', updateNavigationPointer, {passive: true});
+
 for (const menu of menus) {
   const trigger = menu.querySelector('summary');
   trigger.addEventListener('click', (event) => {
@@ -65,13 +81,20 @@ for (const menu of menus) {
     }, 130);
   });
   menu.addEventListener('focusout', (event) => {
-    if (activeMenu === menu && !menu.contains(/** @type {Node|null} */ (event.relatedTarget))) showMenu(null);
+    const next = /** @type {Node|null} */ (event.relatedTarget);
+    if (activeMenu !== menu || menu.contains(next)) return;
+    // Keep inline rows in place until a pointer click reaches the next link or disclosure.
+    if (mobileNavigation.matches && navigationPress && navigation.contains(navigationPress) &&
+        (!next || next === navigationPress)) return;
+    showMenu(null);
   });
 }
 document.addEventListener('click', (event) => {
+  navigationPress = null;
   if (event.target instanceof Node && !header.contains(event.target)) setMobileMenu(false);
 });
 document.addEventListener('keydown', (event) => {
+  navigationPress = null;
   if (event.key !== 'Escape') return;
   if (activeMenu) {
     const trigger = activeMenu.querySelector('summary');
@@ -87,7 +110,10 @@ navigation.addEventListener('click', (event) => {
   if (event.target instanceof Element && event.target.closest('a[href]')) setMobileMenu(false);
 });
 navigation.addEventListener('focusout', (event) => {
-  if (navigation.classList.contains('open') && !header.contains(/** @type {Node|null} */ (event.relatedTarget))) {
+  const next = /** @type {Node|null} */ (event.relatedTarget);
+  // Some browsers blur the focused link without moving focus to the pressed control.
+  if (!next && navigationPress) return;
+  if (navigation.classList.contains('open') && !header.contains(next)) {
     setMobileMenu(false);
   }
 });

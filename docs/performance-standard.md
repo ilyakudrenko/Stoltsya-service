@@ -13,6 +13,7 @@ Prefer compositor-friendly transforms and opacity when they produce the approved
 ## Resource loading and assets
 
 - Let the parser find the foreground hero pair immediately. Keep high fetch priority on the mixer; keep the plant and mixer in the same decode gate. Match `sizes` to the actual panorama width, including the tablet rules. Use the 480 and 840 px WebP variants at suitable widths and retain the existing 760, 1200 and 1800 px choices.
+- Mobile Cinematic shares the same two images and animation controller with desktop. Reserve the scene height in CSS before either image loads. Use the actual canvas width for the mobile mixer source selection and the viewport width for the dimmed, cropped plant. Keep the decorative layers inside the scene and implement the fixed mist and photo fade with CSS gradients.
 - Keep below-the-fold images lazy and give them stable CSS frames or intrinsic dimensions. Declare rendered slot sizes for homepage directions, the process gallery, the product-card grid, the two-column product illustrations and the detail galleries. Account for photographic cover fitting when it requires pixels beyond the slot width.
 - Keep approved originals. Recent derivatives are WebP, include 384 px product illustrations and 480 or 760 px gallery photographs where applicable, and are selected by browser density and slot width. Keep the full-resolution versions in `srcset` and gallery links. Preserve proportions, printed text, texture, colors and alpha. Inspect the smallest chosen images at their rendered size and verify high-density candidates. Use AVIF or additional variants only after a measured quality and decoding comparison.
 - Native lazy loading prepares both Material Reveal layers before hover. Enable the reveal after the second image decodes. Prepare the process frames before selection and retain the current image while decoding.
@@ -31,7 +32,7 @@ Initialize each component once per document. Scope listeners and observers to th
 | Industrial Process | Keep the existing 5000 ms clock and pause/resume behavior. Scope the per-frame progress property to the active segment fill. Inspect the focused element directly and use the existing intersection, visibility and page lifecycle events. |
 | Industrial Equipment Fade | Keep the existing single photograph, masks, static grid and one-time opacity reveal. Use responsive photo candidates. |
 | Map Panorama | Initialize Leaflet only at the viewport, keep the reserved stage, reuse vendor resources per document and retain the existing resize and cleanup behavior. Request only tiles needed for the visible view; respect provider attribution and caching policy. |
-| Concrete Division V4 | Keep one responsive WebP per view with reserved dimensions. Load the dedicated script on the Concrete page only. Keep pulse animations out of hidden tabs and offscreen, and preserve the reduced-motion fallback. |
+| Concrete Division V4 | Use one art-directed picture with a reserved landscape or portrait aspect ratio. Load the dedicated script on the Concrete page only. Reuse one marker and contour set across orientations. Loop the pulse in view, pause it in hidden tabs and offscreen, and preserve the reduced-motion fallback. |
 
 ## Cross-device validation
 

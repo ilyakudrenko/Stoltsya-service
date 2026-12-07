@@ -1,4 +1,4 @@
-import { landscapeRegions, precastFamilies } from '../src/precast.mjs';
+import { landscapeRegions, portraitRegions, precastFamilies } from '../src/precast.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -170,29 +170,38 @@ ${navPages.map(([url,label]) => pageLink(url,label)).join('')}
 function list(key, items = catalogs[key], level = 3) {
   return `<div class="entry-list" ${key === 'materials' ? 'id="material-list"' : ''}>${items.map((item) => {
     const preview = item.preview || item;
+    const image = key === 'materials' ? materialPrimaryImage(item, relatedImageSizes) : preview.image ? imageFor(preview,false,true) : '';
+    const contain = (key === 'materials' && item.media?.length) || preview.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(preview.image);
     return `<article class="entry" data-group="${item.group || ''}">
-${preview.image ? `<div class="entry-image ${(preview.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(preview.image)) ? 'packaging' : ''}">${imageFor(preview,false,true)}</div>` : ''}
+${image ? `<div class="entry-image ${contain ? 'packaging' : ''}">${image}</div>` : ''}
 <div class="entry-text"><h${level}><a class="surface-link" href="${key}/${item.slug}/">${item.title}</a></h${level}><p>${item.short}</p></div><span class="text-link" aria-hidden="true">Детальніше</span>
 </article>`;
   }).join('')}</div>`;
 }
 
 const catalogImageSizes = '(max-width: 720px) calc(50vw - 23px), (max-width: 760px) calc(50vw - 26px), (max-width: 1000px) calc(50vw - 42px), (max-width: 1210px) calc(25vw - 30px), (max-width: 1539px) calc(25vw - 39px), 346px';
+const relatedImageSizes = '(max-width: 760px) 80px, min(16vw, 210px)';
 const materialDetailSizes = '(max-width: 760px) calc(50vw - 21px), (max-width: 1539px) 26vw, 370px';
 
 function materialIllustration(file, alt, width, height, sizes, priority = false) {
   const src = `assets/${file}.webp`;
   return `<img src="${src}" srcset="assets/${file}-384.webp 384w, ${src} ${width}w" sizes="${sizes}" alt="${e(alt)}" width="${width}" height="${height}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
+function materialPrimaryImage(item, sizes) {
+  const media = item.media?.[0];
+  if (media) return materialIllustration(media.asset+'-bag',media.bagAlt,800,600,sizes);
+  return item.image ? imageFor(item,false,true) : '';
+}
 function materialCardImage(item) {
   const media = item.media?.[0];
+  const primary = materialPrimaryImage(item,catalogImageSizes);
   if (media) {
     return `<div data-product-media="${item.slug}" class="material-image material-reveal">
-      <span class="material-shot">${materialIllustration(media.asset+'-bag',media.bagAlt,800,600,catalogImageSizes)}</span>
+      <span class="material-shot">${primary}</span>
       <span class="material-shot material-shot-loose" aria-hidden="true">${materialIllustration(media.asset+'-loose-card',media.looseAlt,640,480,catalogImageSizes)}</span>
     </div>`;
   }
-  return `<div data-product-media="${item.slug}" class="material-image${item.containImage ? ' material-image-contain' : ''}">${item.image ? imageFor(item,false,true) : '<span class="material-image-placeholder">Фото буде додано</span>'}</div>`;
+  return `<div data-product-media="${item.slug}" class="material-image${item.containImage ? ' material-image-contain' : ''}">${primary || '<span class="material-image-placeholder">Фото буде додано</span>'}</div>`;
 }
 
 const materialCardOrder = new Map([
@@ -231,15 +240,10 @@ ${withSearch ? '    <label class="catalog-search">Пошук матеріалі�
 }
 
 const hero = `<section class="hero">
-<div class="wrap hero-layout">
-  <div class="hero-content"><p class="hero-kicker">ПРОДАЖ І ПОСТАЧАННЯ</p>
-  <h1><span class="hero-line">Будівельні</span> <span class="hero-line">матеріали з</span> <span class="hero-line">доставкою<span class="hero-period">.</span></span></h1>
-  <p>Пісок, щебінь, відсів, керамзит і холодний асфальт. У мішках і навалом, з доставкою або самовивозом.</p>
-  <div class="actions">${button('materials/','Переглянути матеріали','accent')}${button('services/delivery/','Умови доставки','outline')}</div></div>
-</div>
+<div class="hero-scene">
 <figure class="hero-photo">
   <img class="hero-plant" src="assets/panorama-plant-1200.webp" srcset="assets/panorama-plant-480.webp 480w, assets/panorama-plant-760.webp 760w, assets/panorama-plant-840.webp 840w, assets/panorama-plant-1200.webp 1200w, assets/panorama-plant-1800.webp 1800w" sizes="(max-width: 760px) 100vw, (max-width: 1000px) 78vw, min(74vw, 1700px)" width="1200" height="473" alt="" decoding="async">
-  <img class="hero-truck" src="assets/panorama-mixer-1200.webp" srcset="assets/panorama-mixer-480.webp 480w, assets/panorama-mixer-760.webp 760w, assets/panorama-mixer-840.webp 840w, assets/panorama-mixer-1200.webp 1200w, assets/panorama-mixer-1800.webp 1800w" sizes="(max-width: 760px) 100vw, (max-width: 1000px) 78vw, min(74vw, 1700px)" width="1200" height="473" alt="Ілюстративне зображення автобетонозмішувача із символікою Столиця Сервіс" fetchpriority="high" decoding="async">
+  <img class="hero-truck" src="assets/panorama-mixer-1200.webp" srcset="assets/panorama-mixer-480.webp 480w, assets/panorama-mixer-760.webp 760w, assets/panorama-mixer-840.webp 840w, assets/panorama-mixer-1200.webp 1200w, assets/panorama-mixer-1800.webp 1800w" sizes="(max-width: 760px) min(116vw, 680px), (max-width: 1000px) 78vw, min(74vw, 1700px)" width="1200" height="473" alt="Ілюстративне зображення автобетонозмішувача із символікою Столиця Сервіс" fetchpriority="high" decoding="async">
   <div class="hero-mist" aria-hidden="true"></div>
 </figure>
 <svg class="hero-grid-pattern" aria-hidden="true" focusable="false">
@@ -247,6 +251,12 @@ const hero = `<section class="hero">
   <rect class="hero-grid-rest" width="100%" height="100%" fill="url(#hero-grid-cell)"/>
   <g class="hero-signal-grid"/>
 </svg>
+</div>
+<div class="wrap hero-layout">
+  <div class="hero-content"><p class="hero-kicker">ПРОДАЖ І ПОСТАЧАННЯ</p>
+  <h1><span class="hero-line">Будівельні</span> <span class="hero-line">матеріали з</span> <span class="hero-line">доставкою<span class="hero-period">.</span></span></h1>
+  <div class="actions">${button('materials/','Переглянути матеріали','accent')}${button('services/delivery/','Умови доставки','outline')}</div></div>
+</div>
 </section>`;
 
 // Cover scaling needs enough pixels for the photograph's height on narrow tiles.
@@ -348,11 +358,12 @@ const landscapeLabels = new Map(precastFamilies.map(([id,name]) => [id, name]));
 landscapeLabels.set('truck', 'Товарний бетон');
 
 function concreteLandscape() {
-  const shapes = landscapeRegions.map(([id,,,points]) => `<polygon data-object="${id}" points="${points}"/>`).join('');
+  const shapes = landscapeRegions.map(([id,,,points]) => `<polygon data-object="${id}" points="${points}" data-portrait="${portraitRegions.get(id)[2]}"/>`).join('');
   const pins = landscapeRegions.map(([id,x,y], index) => {
     const name = landscapeLabels.get(id);
     const href = id === 'truck' ? concreteInquiry : concreteRoute + '#precast-' + id;
-    const style = `--x:${x / 1942 * 100}%;--y:${y / 810 * 100}%;--delay:${index * 170}ms`;
+    const [portraitX, portraitY] = portraitRegions.get(id);
+    const style = `--x:${x / 1942 * 100}%;--y:${y / 810 * 100}%;--portrait-x:${portraitX / 941 * 100}%;--portrait-y:${portraitY / 1672 * 100}%;--delay:${index * 170}ms`;
     return `<a class="landscape-pin" style="${style}" data-object="${id}" data-label="${e(name)}" href="${e(href)}" aria-label="${e(name)}"><span aria-hidden="true">+</span></a>`;
   }).join('');
   const cards = precastFamilies.map(([id,name,description]) => `<article class="material-card precast-card" id="precast-${id}" data-card="${id}" tabindex="-1" aria-labelledby="precast-title-${id}">
@@ -368,17 +379,19 @@ function concreteLandscape() {
   <div class="landscape-frame">
     <div class="landscape-scroll" id="landscape" tabindex="0" role="region" aria-label="Панорама бетонних виробів">
       <div class="landscape-scene">
-        <img class="landscape-image" src="assets/precast/landscape-1440.webp" srcset="assets/precast/landscape-960.webp 960w, assets/precast/landscape-1440.webp 1440w, assets/precast/landscape-1942.webp 1942w" sizes="(max-width: 780px) 780px, (max-width: 1800px) 100vw, 1800px" width="1942" height="810" alt="Ілюстративна панорама бетонних конструкцій і бетоновоза" fetchpriority="high" decoding="async">
         <header class="landscape-heading"><h1 id="concrete-title">Бетон</h1><p>${concreteIntro}</p></header>
+        <picture class="landscape-picture">
+          <source media="(max-width: 779px)" srcset="assets/precast/portrait-480.webp 480w, assets/precast/portrait-768.webp 768w, assets/precast/portrait-941.webp 941w" sizes="100vw" width="941" height="1672">
+          <img class="landscape-image" src="assets/precast/landscape-1440.webp" srcset="assets/precast/landscape-960.webp 960w, assets/precast/landscape-1440.webp 1440w, assets/precast/landscape-1942.webp 1942w" sizes="(max-width: 1800px) 100vw, 1800px" width="1942" height="810" alt="Ілюстративна панорама бетонних конструкцій і бетоновоза" fetchpriority="high" decoding="async">
+        </picture>
         <div class="landscape-controls">
           <svg viewBox="0 0 1942 810" preserveAspectRatio="none" aria-hidden="true" hidden>${shapes}</svg>
           ${pins}<div class="landscape-tip" aria-hidden="true"></div>
         </div>
       </div>
     </div>
-    <button class="landscape-motion" type="button" aria-label="Призупинити пульсацію" title="Призупинити пульсацію" aria-pressed="false" hidden><span aria-hidden="true"></span></button>
   </div>
-  <p class="wrap landscape-swipe">Гортайте панораму ліворуч або праворуч ↔</p>
+  <p class="wrap landscape-hint">Натискайте на позначки, щоб переглянути вироби.</p>
   <section class="wrap precast-catalog" id="precast-catalog">
     <h2>Залізобетонні вироби</h2>
     <p class="notice">Ілюстративна панорама. Перелік категорій попередній.</p>

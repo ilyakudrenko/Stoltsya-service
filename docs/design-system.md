@@ -126,6 +126,8 @@ Packaged material is the default. River sand, crushed stone, screenings, expande
 
 ### Image governance
 
+Use the primary thumbnail from centralized product data for catalogue cards, «Також у розділі» and other product previews. The first variant's bag illustration is primary where a material has both views. Keep loose-material hover images and technical packaging photographs in their designated roles unless a replacement is approved.
+
 Use approved supplied originals and preserve them. Publish proportionally optimized WebP derivatives. The current bag canvases are 800 × 600, loose-material card crops are 640 × 480, and full loose-material detail images are 800 × 800. Label illustrative imagery in the card and detail layout. Retain existing product photographs and packaging diagrams in the detail gallery with links to the full assets. Preserve printed branding and use controlled cropping without stretching or unauthorized replacement.
 
 ### Brand graphics — Industrial Diagonals
@@ -140,7 +142,9 @@ The shared `.wrap` is capped at 1440 px and uses 100 px total gutters, 64 px at 
 
 Use the official logo and wordmark sizes in Brand Identity. The sticky header is 84 px on desktop and 68 px at 820 px and below. Between 821 px and 1050 px, move the section links to a second row within the header. The homepage uses Paper text on Dark. Interior pages use Ink on Paper. Keep the existing general phone and inquiry action, including inside the mobile menu.
 
-IBM Plex Sans labels carry a narrow Accent stroke behind the lower text. Use a 60% Accent mix with transparency, set with `--signal-stroke-strength`. Apply it only to the isolated `.wipe::before` layer at z-index −1. Keep the labels, icons, and chevrons fully opaque on both header themes. Use 9 px on the top level and 7 px in the panel, offset 3 px from the bottom of the label wrapper. The stroke expands from the left and retracts toward the right using `scaleX` and a switched transform origin. Animate for 320 ms with `cubic-bezier(.22,.75,.22,1)`. Keep the stroke for focus, expanded disclosures and the current page or section. Use the high-contrast focus outline as a second keyboard cue.
+IBM Plex Sans labels carry a narrow Accent stroke behind the lower text. Use a 60% Accent mix with transparency, set with `--signal-stroke-strength`. Apply it only to the isolated `.wipe::before` layer at z-index −1. Keep the labels, icons, and chevrons fully opaque on both header themes. Use 9 px on the top level and 7 px in the panel, offset 3 px from the bottom of the label wrapper. The stroke expands from the left and retracts toward the right using `scaleX` and a switched transform origin. Animate for 320 ms with `cubic-bezier(.22,.75,.22,1)`.
+
+Only one top-level stroke stays active. An expanded disclosure takes precedence, followed by a keyboard-focused top-level item, fine-pointer hover, and the current page or section. Keep `aria-current` and the visible keyboard outline independently of the stroke. Gate hover styling on fine-pointer capability and suppress it after touch input until a mouse or pen returns. Use Ink for «Меню» on light headers and Paper on dark headers. Links and chevrons inherit the branded surface text color. Navigation controls use the design tokens across interaction states to prevent browser-default blue or purple text.
 
 ## Mega Menu — Industrial Navigation
 
@@ -150,7 +154,7 @@ Use the approved navigation asset inventory below. The disclosure chevron remain
 
 Use the text arrow «→» as a decorative indicator. On item hover or keyboard focus, show it over 220 ms from opacity 0 and −5 px to opacity 1 and no offset. Use a 7% Paper tint over Dark for the row and 21% Paper over Dark for separators. Desktop rows are at least 64 px high with 14 × 9 px padding.
 
-Open the panel with a 240 ms fade and 7 px downward entrance using the Signal Stroke easing. Rotate the disclosure chevron 180°. On a fine pointer, wait 130 ms before closing a hovered panel as the pointer leaves. Native disclosures support keyboard and click or tap. With JavaScript, only one opens at a time, Escape closes it, outside clicks dismiss it and moving focus beyond it closes it. Links retain their ordinary page destinations.
+Open the panel with a 240 ms fade and 7 px downward entrance using the Signal Stroke easing. Rotate the disclosure chevron 180°. On a fine pointer, wait 130 ms before closing a hovered panel as the pointer leaves. Native disclosures support keyboard and click or tap. With JavaScript, only one opens at a time, Escape closes it, outside clicks dismiss it and moving keyboard focus beyond it closes it. Keep inline rows in place through a pointer-driven focus change so the pressed link, disclosure or mobile menu button can finish its click. Links retain their ordinary page destinations.
 
 ### Motion — Smart Scroll
 
@@ -180,19 +184,27 @@ The approved interface omits pause/play controls, a numeric counter, a separate 
 
 **Approved direction.** Use a continuous dark industrial scene with left-aligned type and a real text and action layer. The existing homepage wordmark and navigation take Paper text on the same Dark surface as the hero. The header uses the Accent primary request action. Interior pages retain their light header.
 
-**Composition.** The three-line Manrope headline uses `clamp(2.65rem, 6vw, 6.25rem)`. Its period and the line above the IBM Plex Sans eyebrow use Accent. The supporting copy and CTA labels are unchanged. The primary CTA uses Accent with Ink text, and the secondary uses the existing inverse outline.
+**Composition.** The three-line Manrope headline uses `clamp(2.65rem, 6vw, 6.25rem)`. Its period and the line above the IBM Plex Sans eyebrow use Accent. The actions follow the headline. The primary CTA uses Accent with Ink text, and the secondary uses the existing inverse outline.
 
 **Image treatment.** The supplied plant and transparent mixer illustrations share the same frame and aspect ratio. Use the responsive `panorama-plant-{760,1200,1800}.webp` and `panorama-mixer-{760,1200,1800}.webp` assets. The monochrome plant stays fixed and establishes the figure dimensions. The mixer keeps its transparency and original green emblem, and loads at high priority. The scene uses the existing horizontal and vertical masks to blend into the dark hero. On desktop the left edge reaches full opacity at 24% of the frame, the rightmost 5% fades out, and top and bottom fades soften the boundary. The mist is a decorative Paper-colored radial gradient between the plant and mixer.
 
-**Square graphic.** An approved, reusable Industrial Green graphic for selected industrial heroes or promotions. Use sharp 8 px squares on a 44 px grid. The decorative SVG is non-interactive and hidden from assistive technology. On desktop it occupies up to 36% of the hero width in the upper right, with a diagonal mask. On mobile it occupies a smaller area beside the truck.
+**Square graphic.** An approved, reusable Industrial Green graphic for selected industrial heroes or promotions. Use sharp 8 px squares on a 44 px grid. The decorative SVG is non-interactive and hidden from assistive technology. On desktop it occupies up to 36% of the hero width in the upper right, with a diagonal mask.
 
 | Hero token | Desktop | Tablet, 761–1000 px | Mobile, up to 760 px |
 | --- | --- | --- | --- |
 | `--panorama-height` | `clamp(580px, 83svh, 880px)` | `clamp(690px, 73vw, 750px)` | `0px`, content determines height |
-| `--panorama-image-width` | `min(74%, 1700px)` | `78%` | `100%` |
-| `--panorama-grid-opacity` | `.42` | `.30` | `.26` |
+| Image width | `min(74%, 1700px)` | `78%` | Full-width scene, truck `min(116%, 680px)` |
+| `--panorama-grid-opacity` | `.42` | `.30` | `.68` |
 
-The desktop content column is up to 650 px wide and overlaps the faded edge of the right-hand image. On tablets the truck is lowered to keep the controls clear of its branding. On mobile the truck follows the text and buttons in normal document flow, and the existing narrow-screen button stacking applies.
+The desktop content column is up to 650 px wide and overlaps the faded edge of the right-hand image. On tablets the truck is lowered to keep the controls clear of its branding.
+
+### Industrial Panorama — Mobile Cinematic
+
+At 760 px and below, place the full-width scene immediately under the mobile header, then the eyebrow, headline, and two stacked actions. Reserve `clamp(270px, 76vw, 340px)` for the scene. Cover it with the static monochrome plant at 56% horizontal position. The transparent mixer keeps its original proportions at `min(116%, 680px)` with a −48% horizontal correction for asymmetric transparent padding. Set the tire contact line `clamp(22px, 7.5vw, 30px)` above the bottom of the scene. Compensate for the image's transparent margin beneath the tires and place a soft Dark contact shadow on that line.
+
+Clip all decorative layers to the scene and keep them out of pointer hit testing. The Accent grid occupies up to 68% of the scene width, capped at 420 px, and 60% of its height. It sits 16 px from the top and 3% from the right with a radial fade toward the left and bottom. Keep it between the static plant and the mixer. Use low-opacity Accent gradients behind the mixer and near the ground, and reuse the timed mist above the mixer. Blend the photo into Dark at the top and from 87% to the bottom so the ground remains visible below the tires.
+
+Use 20–26 px side gutters and a 600 px copy cap. Keep the Manrope headline at `clamp(2.25rem, 10.7vw, 2.875rem)` with natural wrapping and the Accent period. Use two full-width, square-cornered actions with a 52 px minimum height and a 10 px gap. Keep Accent with On Accent text for the primary and the existing Paper outline for the secondary. Both links remain usable during playback. With reduced motion or without scripts, show the settled scene. Reuse the same one-shot drive, grid and copy tracks. Preserve the tablet and desktop scene treatment and timings from 761 px upward.
 
 ### Approved hero entrance animation — Grid Signal with independent mixer drive
 
@@ -240,8 +252,12 @@ Read this document before touching visual components. Reuse the approved tokens,
 
 Use `materials/concrete/` for the Бетон navigation item and the existing concrete card in Materials. The shared menu places Бетон after Матеріали and retains its disclosures, icons, Signal Stroke and Smart Scroll. The intermediate header switches to two rows through 1160 px to accommodate the extra link. Concrete and its ordering routes use the dedicated concrete contact from `src/content.mjs` for header, mobile and inquiry actions. General pages continue to use the company contact. The concrete order page reuses the site's SMS draft form.
 
-Use a single photograph-style landscape with real HTML for the heading and marker controls. The SVG hit regions and HTML markers share the 1942 × 810 frame. Their coordinates live in `src/precast.mjs` and match the cleaned artwork. Keep the truck on the right and route it to the order page. The 11 precast categories form a four-column grid on desktop and a two-column grid at narrower widths. Each marker links to its product card in the catalogue. Give each card a table for product variants, dimensions and availability, plus its own enquiry link. Dimensions and availability are confirmed on request.
+From 780 px upward, retain the original 1942 × 810 horizontal panorama, integrated HTML heading, desktop marker coordinates, and right-hand truck. The 11 precast categories form a four-column grid on desktop and a two-column grid at narrower widths. Each marker links to its product card in the catalogue. Give each card a table for product variants, dimensions and availability, plus its own enquiry link. Dimensions and availability are confirmed on request.
 
-Use a 320 ms object and hotspot transition with the navigation easing. Active contours use #B7DF68 at 1.6 px over #92BA4018. The active marker scales to 1.18. Show the Ink tooltip with a 4 px Accent edge over 220 ms for opacity and 320 ms for position. Keep the 2800 ms pulse and 170 ms stagger. Pause pulses outside the viewport, in hidden tabs, on explicit request or with reduced motion. Place the pause control inside the photograph and fade it to subdued opacity when the pointer leaves, keeping it visible for touch and keyboard focus.
+Use a 320 ms object and hotspot transition with the navigation easing. Active contours use #B7DF68 at 1.6 px over #92BA4018. The active marker scales to 1.18. Show the Ink tooltip with a 4 px Accent edge over 220 ms for opacity and 320 ms for position. Loop the 2800 ms pulse with the 170 ms stagger while the panorama is in view. Pause it outside the viewport and in hidden tabs. Hide pulses when reduced motion is requested. The panorama has no visible pause/play control at any width.
 
-Keep the panorama at least 780 px wide inside its own scroll region. At narrower widths, display the horizontal scroll hint. Keep tooltips inside the visible portion. Each product has one keyboard-operable panorama marker. SVG regions link to the same destinations as the markers. Marker links work without JavaScript.
+### Industrial Concrete — Vertical Mobile Panorama
+
+At 779 px and below, use a single illustrative 941 × 1672 portrait composition with the original industrial yard as its photographic reference. Keep the building and fence behind the precast groups and the branded mixer in the foreground. The responsive picture selects `assets/precast/portrait-{480,768,941}.webp`; the portrait fills its frame without horizontal scrolling. Place the heading above the reserved image and show the tap instruction beneath it.
+
+Keep one set of 12 links and shared product data. `src/precast.mjs` defines separate points and contours for the 11 product families and the mixer. CSS places the same HTML markers using percentages of the active photo. `concrete.js` switches the contour coordinates and SVG viewBox with the picture's media query and keeps the current selection. The circular white-bordered Accent markers retain at least 44 px targets. Tapping a marker opens the existing catalogue entry or mixer enquiry directly. Desktop hover still reveals the existing contour and tooltip. Each marker is a keyboard-operable link and works without JavaScript.

@@ -5,16 +5,28 @@ if (division) {
   const scene = division.querySelector('.landscape-scene');
   const controls = scene.querySelector('.landscape-controls');
   const tip = controls.querySelector('.landscape-tip');
-  const pulse = division.querySelector('.landscape-motion');
+  const contour = controls.querySelector('svg');
+  const portrait = matchMedia(scene.querySelector('source').media);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const pins = new Map([...controls.querySelectorAll('.landscape-pin')].map(pin => [pin.dataset.object, pin]));
   const shapes = new Map([...controls.querySelectorAll('polygon')].map(shape => [shape.dataset.object, shape]));
+  const desktopPoints = new Map([...shapes].map(([id, shape]) => [id, shape.getAttribute('points')]));
   const cards = new Map([...division.querySelectorAll('[data-card]')].map(card => [card.dataset.card, card]));
   let hovered = '';
   let focused = '';
   let selected = '';
   let active = '';
   let visible = false;
+
+  function syncComposition() {
+    contour.setAttribute('viewBox', portrait.matches ? '0 0 941 1672' : '0 0 1942 810');
+    for (const [id, shape] of shapes) {
+      shape.setAttribute('points', portrait.matches ? shape.dataset.portrait : desktopPoints.get(id));
+    }
+    if (portrait.matches) scrollport.removeAttribute('tabindex');
+    else scrollport.tabIndex = 0;
+    positionTip();
+  }
 
   function positionTip() {
     if (!active) return;
@@ -26,7 +38,8 @@ if (division) {
     const right = scrollport.scrollLeft + scrollport.clientWidth - width - 8;
     const above = pinY - tip.offsetHeight - 28;
     tip.style.left = `${Math.max(left, Math.min(right, pinX - width / 2))}px`;
-    tip.style.top = `${above < 8 ? pinY + 28 : above}px`;
+    const below = above < 8 ? pinY + 28 : above;
+    tip.style.top = `${portrait.matches ? Math.min(below, controls.clientHeight - tip.offsetHeight - 8) : below}px`;
   }
 
   function paint() {
@@ -88,19 +101,14 @@ if (division) {
   });
   scrollport.addEventListener('scroll', positionTip, {passive:true});
   new ResizeObserver(positionTip).observe(scrollport);
+  portrait.addEventListener('change', syncComposition);
 
   function syncMotion() {
-    const paused = pulse.getAttribute('aria-pressed') === 'true';
-    pulse.hidden = reduced.matches;
-    scene.classList.toggle('is-pulsing', visible && !document.hidden && !paused && !reduced.matches);
+    const running = visible && !document.hidden && !reduced.matches;
+    if (running) scene.classList.add('is-pulsing');
+    scene.classList.toggle('is-pulse-paused', !running);
   }
 
-  pulse.addEventListener('click', () => {
-    const paused = pulse.getAttribute('aria-pressed') !== 'true';
-    pulse.setAttribute('aria-pressed', String(paused));
-    pulse.title = paused ? 'Відновити пульсацію' : 'Призупинити пульсацію';
-    syncMotion();
-  });
   document.addEventListener('visibilitychange', syncMotion);
   reduced.addEventListener('change', syncMotion);
   new IntersectionObserver(([entry]) => {
@@ -108,6 +116,7 @@ if (division) {
     syncMotion();
   }, {threshold:.1}).observe(scrollport);
 
-  controls.querySelector('svg').removeAttribute('hidden');
+  syncComposition();
+  contour.removeAttribute('hidden');
   syncMotion();
 }

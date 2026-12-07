@@ -571,6 +571,7 @@ form>.button{justify-self:start}
  .directions{grid-template-columns:1fr 1fr;grid-template-rows:auto}
  .directions a:first-child{grid-row:auto;grid-column:span 2;min-height:225px}
  .directions a{min-height:195px}
+ .directions a[href="equipment/"] img{object-position:58% center}
  .directions a>div{padding:11px}
  .directions p{font-size:.95rem}
  .entry{grid-template-columns:80px minmax(0,1fr);gap:4px 14px}

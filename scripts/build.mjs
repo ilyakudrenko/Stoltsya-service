@@ -63,13 +63,17 @@ const orderingSteps = [
 
 const brand = (size) => `<a class="brand" href="./"><img class="brand-logo" src="${logo}" alt="" width="${size}" height="${size}"><span>СТОЛИЦЯ <b>&amp;</b> СЕРВІС<small>БУДІВЕЛЬНІ МАТЕРІАЛИ</small></span></a>`;
 const responsiveWidths = {truck:1200, aggregate:1200, delivery:1200, yard:1200, loader:960, stone:1200, sand:1200, pallet:1200,
+  'materials-overview':1200, 'iveco-stralis-manipulator':1200, 'iveco-stralis-manipulator-mobile':960, 'transport-panorama':1200,
   'crushed-stone-pallets':1200, 'expanded-clay-pallets':1200,
   'concrete-mixer':1200, 'concrete-batching':1200, 'concrete-loading':1200, 'concrete-unloading':1200};
+function photoSrcset(file) {
+  return `assets/${file}-480.webp 480w, assets/${file}-760.webp 760w, assets/${file}.webp ${responsiveWidths[file]}w`;
+}
 function photo(file, alt, priority = false, thumbnail = false, sizes = '(max-width: 760px) 100vw, (min-width: 1540px) 780px, 52vw') {
   const width = responsiveWidths[file];
   const src = `assets/${file}${thumbnail ? '-480' : ''}.webp`;
   const responsive = width && !thumbnail
-    ? ` srcset="assets/${file}-480.webp 480w, assets/${file}-760.webp 760w, ${src} ${width}w" sizes="${sizes}"`
+    ? ` srcset="${photoSrcset(file)}" sizes="${sizes}"`
     : '';
   return `<img src="${src}"${responsive} alt="${e(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
@@ -267,7 +271,13 @@ const directionSizes = [
 const processImageSizes = '(max-width: 760px) calc(100vw - 32px), (max-width: 850px) calc(100vw - 64px), (max-width: 1210px) calc(50vw - 31px), (max-width: 1539px) calc(50vw - 50px), 714px';
 
 const directions = `<section class="wrap block"><div class="section-heading"><h2>Напрями роботи</h2><p>Матеріали, постачання та техніка для вашого об’єкта.</p></div>
-<div class="directions">${['materials','services','equipment'].map((key,index)=>`<a href="${key}/">${photo(sections[key].image,sections[key].alt,false,false,directionSizes[index === 0 ? 0 : 1])}<div><h3>${['Будівельні матеріали','Послуги','Спецтехніка'][index]}</h3><p>${['Сипучі матеріали та холодний асфальт','Доставка на об’єкт і самовивіз','Техніка для перевезення та завантаження'][index]}</p></div></a>`).join('')}</div></section>`;
+<div class="directions">${['materials','services','equipment'].map((key,index)=>{
+  const {image,alt,mobileImage} = sections[key].preview ?? sections[key];
+  const sizes = directionSizes[index === 0 ? 0 : 1];
+  const preview = photo(image,alt,false,false,sizes);
+  const artwork = mobileImage ? `<picture><source media="(max-width: 600px)" srcset="${photoSrcset(mobileImage)}" sizes="max(160px, calc(50vw - 22px))">${preview}</picture>` : preview;
+  return `<a href="${key}/">${artwork}<div><h3>${['Будівельні матеріали','Послуги','Спецтехніка'][index]}</h3><p>${['Сипучі матеріали та холодний асфальт','Доставка на об’єкт і самовивіз','Техніка для перевезення та завантаження'][index]}</p></div></a>`;
+}).join('')}</div></section>`;
 
 const processPhotos = [
   ['yard','Подача в бункер','Навантажувач біля бункера для сипучих матеріалів'],

@@ -86,6 +86,7 @@ The shared `navigationIcons` mapping in `scripts/build.mjs` supplies desktop and
 | Вантажівка з маніпулятором | [Truck with mounted crane](https://github.com/designmonks-llc/icon-monks/blob/833a55748393ddf4189f33435f1035cb05a70e6f/icons/crane-truck.svg), `assets/icons/icon-monks/crane-truck.svg` | Icon Monks / Design Monks, MIT, local notice | Active |
 | Самоскид | [Raised dump bed](https://iconpantry.com/icons/dump-truck), `assets/icons/icon-pantry/dump-truck.svg` | Icon Pantry / Green Pants Studio, website-use license | Active |
 | Фронтальний навантажувач | [Wheeled front bucket](https://iconpantry.com/icons/wheel-loader), `assets/icons/icon-pantry/wheel-loader.svg` | Icon Pantry / Green Pants Studio, website-use license | Active |
+| Екскаватор | [Backhoe loader](https://iconpantry.com/icons/backhoe), `assets/icons/icon-pantry/backhoe.svg` | Icon Pantry / Green Pants Studio, website-use license | Active |
 
 [Icon Pantry’s license](https://iconpantry.com/license) permits incorporation in commercial websites and software, and restricts sale as standalone icons and uploads to stock or icon sites. Keep these SVGs within the website project. [Lucide’s ISC license](https://lucide.dev/license) and the [Icon Monks MIT license](https://www.iconmonks.co/license/) are retained alongside their assets.
 
@@ -105,7 +106,7 @@ The shared catalog uses zero-radius cards, image frames, borders, category contr
 
 Show the cards in this order on the homepage and the catalog page: Річковий пісок, Гіпс, Відсів, Щебінь, Керамзит, Холодний асфальт, Бетон. Filters keep the relative order of the visible cards.
 
-- The sharp, clipped 4:3 media frame supersedes the 2:1 standard. Every card uses the same media height within a grid row. Bag illustrations use white edge extensions to preserve the full packaging silhouette and proportions. Loose-material card crops retain the mound crest and texture, allowing the lower edge to run out of frame. Both states use the same white image matte and fill the frame. Position the crop individually when preparing each asset. Concrete uses the approved wide mixer artwork contained against Surface to retain the whole vehicle.
+- The sharp, clipped 4:3 media frame supersedes the 2:1 standard. Every card uses the same media height within a grid row. Bag illustrations use white edge extensions to preserve the full packaging silhouette and proportions. Loose-material card crops retain the mound crest and texture, allowing the lower edge to run out of frame. Both states use the same white image matte and fill the frame. Position the crop individually when preparing each asset. The concrete preview extends the factory and yard to fill the 4:3 frame while retaining the entire original mixer and its branding.
 - Keep the shared Manrope title hierarchy, Muted descriptions and any image disclosure. Let cards stretch to the row height and align the inquiry links at the bottom. Keep the card’s details link and the inquiry link independently focusable.
 
 ### Interaction — Industrial Shadow
@@ -222,6 +223,8 @@ This layered entrance supersedes the three-panel reveal and the single-image Gri
 The entrance starts once per new homepage visit after both image layers decode, with no scroll, resize, or hover replay. During decoding, the copy and actions are interactive in their opening position. If either image is still not ready after 1200 ms, the entrance is skipped and the static composition is restored. Back and Forward restoration keep the final state. A new homepage arrival skips the incoming native snapshot when Grid Signal is eligible, so the two entrances do not compete. Other site transitions stay active. Reduced motion, blocked JavaScript, and failed image initialization retain the static hero and usable links. The transient square nodes are discarded after the entrance.
 
 ## Equipment Showcase — Industrial Equipment Fade
+
+The «Екскаватор» catalogue entry uses the shared equipment list row, detail template and general equipment enquiry. Preserve the proportions of the supplied backhoe image so both attachments remain visible. Include it with related loading equipment. The navigation uses the active Icon Pantry backhoe asset while the licensed [Grandico Pack #55](https://www.istockphoto.com/vector/construction-industry-outline-icon-set-gm1169241398-323145792) source file is unavailable in the project.
 
 This secondary homepage showcase uses Industrial Panorama’s dark surface and masked photography. Industrial Panorama remains the primary cinematic hero. Industrial Equipment Fade retains the original photo colors and uses a restrained, stable composition. The former hard-edged equipment photo is superseded.
 

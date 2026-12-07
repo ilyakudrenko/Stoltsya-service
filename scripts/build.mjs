@@ -64,6 +64,8 @@ const orderingSteps = [
 const brand = (size) => `<a class="brand" href="./"><img class="brand-logo" src="${logo}" alt="" width="${size}" height="${size}"><span>СТОЛИЦЯ <b>&amp;</b> СЕРВІС<small>БУДІВЕЛЬНІ МАТЕРІАЛИ</small></span></a>`;
 const responsiveWidths = {truck:1200, aggregate:1200, delivery:1200, yard:1200, loader:960, stone:1200, sand:1200, pallet:1200,
   'materials-overview':1200, 'iveco-stralis-manipulator':1200, 'iveco-stralis-manipulator-mobile':960, 'transport-panorama':1200,
+  'big-bags-480':480, 'materials-delivery':1200, 'materials-pickup':1200,
+  'excavator-jcb-3cx':1200,
   'crushed-stone-pallets':1200, 'expanded-clay-pallets':1200,
   'concrete-mixer':1200, 'concrete-batching':1200, 'concrete-loading':1200, 'concrete-unloading':1200};
 function photoSrcset(file) {
@@ -71,8 +73,8 @@ function photoSrcset(file) {
 }
 function photo(file, alt, priority = false, thumbnail = false, sizes = '(max-width: 760px) 100vw, (min-width: 1540px) 780px, 52vw') {
   const width = responsiveWidths[file];
-  const src = `assets/${file}${thumbnail ? '-480' : ''}.webp`;
-  const responsive = width && !thumbnail
+  const src = `assets/${file}${thumbnail && width !== 480 ? '-480' : ''}.webp`;
+  const responsive = width > 480 && !thumbnail
     ? ` srcset="${photoSrcset(file)}" sizes="${sizes}"`
     : '';
   return `<img src="${src}"${responsive} alt="${e(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
@@ -98,6 +100,7 @@ const navigationIcons = {
   'crane-truck': {asset:'icon-monks/crane-truck.svg', concept:'Truck with mounted crane', areaLayer:true},
   tipper: {asset:'icon-pantry/dump-truck.svg', concept:'Tipping truck bed'},
   loader: {asset:'icon-pantry/wheel-loader.svg', concept:'Wheel loader with front bucket'},
+  excavator: {asset:'icon-pantry/backhoe.svg', concept:'Wheeled backhoe with digging arm and bucket'},
 };
 
 const navigationSvg = Object.fromEntries(await Promise.all(Object.entries(navigationIcons).map(async ([slug,icon]) => {
@@ -175,7 +178,7 @@ function list(key, items = catalogs[key], level = 3) {
   return `<div class="entry-list" ${key === 'materials' ? 'id="material-list"' : ''}>${items.map((item) => {
     const preview = item.preview || item;
     const image = key === 'materials' ? materialPrimaryImage(item, relatedImageSizes) : preview.image ? imageFor(preview,false,true) : '';
-    const contain = (key === 'materials' && item.media?.length) || preview.containImage || ['sand','asphalt','screenings','expanded-clay'].includes(preview.image);
+    const contain = (key === 'materials' && item.media?.length) || (preview.containImage ?? item.containImage) || ['sand','asphalt','screenings','expanded-clay'].includes(preview.image);
     return `<article class="entry" data-group="${item.group || ''}">
 ${image ? `<div class="entry-image ${contain ? 'packaging' : ''}">${image}</div>` : ''}
 <div class="entry-text"><h${level}><a class="surface-link" href="${key}/${item.slug}/">${item.title}</a></h${level}><p>${item.short}</p></div><span class="text-link" aria-hidden="true">Детальніше</span>
@@ -192,6 +195,8 @@ function materialIllustration(file, alt, width, height, sizes, priority = false)
   return `<img src="${src}" srcset="assets/${file}-384.webp 384w, ${src} ${width}w" sizes="${sizes}" alt="${e(alt)}" width="${width}" height="${height}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
 function materialPrimaryImage(item, sizes) {
+  const preview = item.preview;
+  if (preview) return materialIllustration(preview.image,preview.alt ?? item.alt,800,600,sizes);
   const media = item.media?.[0];
   if (media) return materialIllustration(media.asset+'-bag',media.bagAlt,800,600,sizes);
   return item.image ? imageFor(item,false,true) : '';
@@ -205,7 +210,7 @@ function materialCardImage(item) {
       <span class="material-shot material-shot-loose" aria-hidden="true">${materialIllustration(media.asset+'-loose-card',media.looseAlt,640,480,catalogImageSizes)}</span>
     </div>`;
   }
-  return `<div data-product-media="${item.slug}" class="material-image${item.containImage ? ' material-image-contain' : ''}">${primary || '<span class="material-image-placeholder">Фото буде додано</span>'}</div>`;
+  return `<div data-product-media="${item.slug}" class="material-image${item.containImage && !item.preview ? ' material-image-contain' : ''}">${primary || '<span class="material-image-placeholder">Фото буде додано</span>'}</div>`;
 }
 
 const materialCardOrder = new Map([
@@ -216,6 +221,7 @@ const materialCardRank = ({slug}) => materialCardOrder.get(slug) ?? materialCard
 function materialCatalog(withSearch = false) {
   const items = [...catalogs.materials].sort((a,b) => materialCardRank(a) - materialCardRank(b));
   const heading = withSearch ? 2 : 3;
+  const quoteLabel = 'Уточнити ціну';
   return `<div class="material-catalog" data-catalog>
   <div class="catalog-controls" hidden>
     <div class="catalog-filters" role="group" aria-label="Категорії матеріалів">
@@ -227,7 +233,6 @@ function materialCatalog(withSearch = false) {
 ${withSearch ? '    <label class="catalog-search">Пошук матеріалів<input type="search" placeholder="Наприклад, щебінь"></label>' : ''}
   </div>
   <div class="material-grid">${items.map((item) => {
-    const quoteLabel = item.quoteLabel || 'Уточнити ціну';
     const imageNote = item.media ? 'Ілюстративне зображення' : item.imageNote;
     return `
     <article class="material-card" data-group="${item.group}">
@@ -330,7 +335,7 @@ const locationSection = companyLocations.map(locationPanorama).join('');
 const home = hero + directions + processOverview + `
 <section class="block material-section"><div class="wrap"><div class="section-heading"><h2>Каталог матеріалів</h2><p>Оберіть матеріал і зателефонуйте, щоб уточнити ціну та наявність.</p></div>${materialCatalog()}${button('materials/','Увесь каталог','line')}</div></section>
 <section class="fleet" aria-labelledby="fleet-title">
-<div class="wrap fleet-layout"><div class="fleet-content"><p class="fleet-kicker">ТЕХНІКА</p><h2 id="fleet-title">Техніка для матеріалів</h2><p class="fleet-description">Вантажівка з маніпулятором, самоскид і фронтальний навантажувач. Обговоріть задачу й уточніть можливість залучення техніки.</p>${button('equipment/','Переглянути техніку','outline')}</div></div>
+<div class="wrap fleet-layout"><div class="fleet-content"><p class="fleet-kicker">ТЕХНІКА</p><h2 id="fleet-title">Техніка для матеріалів</h2><p class="fleet-description">Вантажівка з маніпулятором, самоскид, фронтальний навантажувач та екскаватор. Обговоріть задачу й уточніть можливість залучення техніки.</p>${button('equipment/','Переглянути техніку','outline')}</div></div>
 <div class="fleet-visual">
   <figure class="fleet-photo" data-reveal="photo">${photo('delivery','Вантажівка з маніпулятором, вигляд збоку',false,false,'(max-width: 760px) min(100vw, 510px), (max-width: 1000px) 64vw, min(68vw, 1000px)')}</figure>
   <svg class="fleet-grid" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#hero-grid-cell)"/></svg>
@@ -419,9 +424,10 @@ function detail(key,item) {
   const variants = item.media?.length > 1 ? item.media : null;
   const topic = topicBySection[key];
   const inquiryURL = productInquiry(topic,item,variants?.[0].fraction);
+  const inquiryLabel = item.inquiryLabel ?? 'Підготувати запит';
   const inquiry = variants
-    ? `<a class="button accent" data-variant-inquiry href="${e(inquiryURL)}">Підготувати запит</a>`
-    : button(inquiryURL,'Підготувати запит','accent');
+    ? `<a class="button accent" data-variant-inquiry href="${e(inquiryURL)}">${e(inquiryLabel)}</a>`
+    : button(inquiryURL,e(inquiryLabel),'accent');
   const variantSelector = variants ? `<label class="product-fraction" hidden>Фракція щебеню
   <select>${variants.map(({fraction},index) => `<option value="${index}" data-inquiry="${e(productInquiry(topic,item,fraction))}">${e(fraction)}</option>`).join('')}</select>
 </label>` : '';
@@ -429,7 +435,8 @@ function detail(key,item) {
   const actions = item.contact
     ? `<div class="actions">${inquiry}${button(productContact.tel,productContact.phone,'line')}</div>`
     : inquiry;
-  const related = catalogs[key].filter((other)=>other.slug !== item.slug).slice(0,2);
+  const related = catalogs[key].filter((other) => other.slug !== item.slug &&
+    (!item.related || item.related.includes(other.slug))).slice(0,2);
   const media = item.media ? materialDetailMedia(item) : item.image ? `<figure ${key === 'materials' ? `data-product-detail="${item.slug}"` : ''} class="${showOriginalFull ? 'packaging' : ''}">${imageFor(item,true)}${item.imageNote ? `<figcaption class="detail-image-note">${e(item.imageNote)}</figcaption>` : ''}</figure>` : '';
   return pageTitle(item.title,item.short,key) + `<section class="wrap block detail-layout${media ? '' : ' text-only'}">${media}
 <div><h2>${key === 'materials' ? 'Характеристики' : 'Опис'}</h2><p>${item.text}</p>${specs}${notice ? `<p class="notice">${notice}</p>` : ''}${variantSelector}${actions}</div></section>` + gallery + (related.length ? `<section class="wrap block"><h2>Також у розділі</h2>${list(key,related)}</section>` : '');

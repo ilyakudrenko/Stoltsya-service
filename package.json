@@ -1,0 +1,7 @@
+{
+  "name": "stolytsia-servis",
+  "private": true,
+  "devDependencies": {
+    "wrangler": "4.171.1"
+  }
+}

@@ -4,7 +4,6 @@ export const company = {
   phone: '+380 (50) 511 05 06',
   tel: 'tel:+380505110506',
   sms: 'sms:+380505110506',
-  url: 'https://ilyakudrenko.github.io/Stoltsya-service/',
 };
 
 export const companyLocations = [{

@@ -1,12 +1,15 @@
 import { landscapeRegions, portraitRegions, precastFamilies } from '../src/precast.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { company, companyLocations, sections, catalogs, inquiryTopics } from '../src/content.mjs';
+import { deployment, prepareCloudflare, writeCloudflareHeaders } from './deployment.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const e = escape;
-const sitePath = new URL(company.url).pathname;
+const {target, base:sitePath, output, canonical:siteUrl} = deployment();
+const onCloudflare = target === 'cloudflare';
+const socialAsset = (image = 'materials-overview') => `assets/${image}.webp`;
 const logo = company.logo;
 const concreteRoute = 'materials/concrete/';
 const orderRoute = concreteRoute + 'order/';
@@ -139,24 +142,34 @@ function menu(key, index, route) {
   </details>`;
 }
 
-function shell({route, title, description, body, image = 'truck', noindex = false, redirect}) {
-  const canonical = company.url + route;
+function shell({route, title, description, body, image, noindex = false, redirect}) {
+  const canonical = siteUrl && !noindex ? new URL(route, siteUrl).href : null;
   const isConcrete = route.startsWith(concreteRoute);
   const destination = isConcrete ? concreteContact : company;
   const request = isConcrete ? contact('concrete') : 'contacts/#inquiry';
   const pageLink = (url,label) => `<a class="navlink" href="${url}"${currentAttribute(url,route)}>${wipe(label)}</a>`;
-  const schema = route ? '' : `<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Organization',name:company.name,url:company.url,logo:new URL(logo, company.url).href,telephone:'+380505110506',image:company.url+'assets/truck.webp'})}</script>`;
+  const schema = !route && canonical ? `<script type="application/ld+json">${JSON.stringify({
+    '@context':'https://schema.org',
+    '@graph':[
+      {'@type':'Organization','@id':canonical+'#organization',name:company.name,url:canonical,
+        logo:new URL(logo, canonical).href,telephone:company.tel.slice('tel:'.length)},
+      {'@type':'WebSite','@id':canonical+'#website',name:company.name,url:canonical,
+        inLanguage:'uk',publisher:{'@id':canonical+'#organization'}},
+    ],
+  }).replaceAll('<','\\u003c')}</script>` : '';
   return `<!doctype html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style media="(prefers-reduced-motion: no-preference)">@view-transition { navigation: auto; }</style>
 <base href="${sitePath}"><title>${e(title)} | ${e(company.name)}</title>
 <meta name="description" content="${e(description)}">
-${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${canonical}">`}
+${canonical ? `<link rel="canonical" href="${e(canonical)}">` : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="website"><meta property="og:locale" content="uk_UA">
 <meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}">
-<meta property="og:url" content="${canonical}"><meta property="og:image" content="${company.url}assets/${image}.webp">
+<meta property="og:site_name" content="${e(company.name)}">${canonical ? `
+<meta property="og:url" content="${e(canonical)}"><meta property="og:image" content="${e(new URL(socialAsset(image),siteUrl).href)}">` : ''}
 <link rel="icon" href="${assetUrls[logo]}" type="image/svg+xml" sizes="any"><link rel="stylesheet" href="${assetUrls['style.css']}">${route === concreteRoute ? `<link rel="stylesheet" href="${assetUrls['assets/precast/catalog.css']}"><script src="${assetUrls['concrete.js']}" defer></script>` : ''}${redirect ? `<meta http-equiv="refresh" content="0;url=${e(redirect)}">` : ''}<script src="${assetUrls['catalog.js']}" defer></script>${schema}
 </head><body>
-<a class="skip" href="${canonical}#main">До основного вмісту</a>
+<a class="skip" href="${sitePath+route}#main">До основного вмісту</a>
 <header class="site-header${route ? '' : ' site-header-panorama'}"><div class="wrap head-inner">${brand(49)}
 <a class="mobile-call" href="${destination.tel}" aria-label="Зателефонувати ${destination.phone}">Дзвінок</a>
 <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" hidden>Меню</button>
@@ -466,28 +479,47 @@ const contacts = (concrete = false) => `<section class="wrap order-page" id="inq
 <div id="message-preview" hidden><label for="message-output">Текст повідомлення<textarea id="message-output" readonly rows="6"></textarea></label><div class="actions"><a class="button accent" id="open-sms" href="${concrete ? concreteContact.sms : company.sms}">Відкрити SMS</a><button class="button line" id="copy-text" type="button">${interfaceIcon('copy')}Скопіювати текст</button></div></div>
 </form><p>${navLink('privacy/','Як обробляються дані')}</p></div></details></section>`;
 
+const socialImageFor = (item) =>
+  item.preview?.image ?? (item.media?.length ? item.media[0].asset+'-bag' : item.image);
+const hostingPrivacy = onCloudflare
+  ? 'Вебсайт розміщено на Cloudflare. Інформацію про обробку технічних даних вебзапитів дивіться в <a href="https://www.cloudflare.com/privacypolicy/">політиці конфіденційності Cloudflare</a>.'
+  : 'Вебсайт розміщено на GitHub Pages. Інформацію про роботу хостингу з даними дивіться у <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">заяві GitHub про конфіденційність</a>.';
+
 const pages = [
-  {route:'',title:'Будівельні матеріали з доставкою',description:'Річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Доставка та самовивіз.',image:'industrial-panorama-1200',body:home},
+  {route:'',title:'Будівельні матеріали з доставкою',description:'Річковий пісок, щебінь, відсів, керамзит, гіпс, холодний асфальт і бетон. Доставка та самовивіз.',image:'industrial-panorama-1200',body:home},
   ...Object.entries(sections).flatMap(([key,section])=>[
-    {route:key+'/',title:section.title,description:section.intro,image:section.image,body:pageTitle(section.title,section.intro)+`<section class="wrap block">${key === 'materials' ? materialCatalog(true) : list(key,catalogs[key],2)}</section>`+band('Обговорімо ваш запит','Підготуйте деталі або зателефонуйте, щоб уточнити умови.',topicBySection[key])},
-    ...catalogs[key].filter((item) => key !== 'materials' || item.slug !== 'concrete').map((item)=>({route:key+'/'+item.slug+'/',title:item.title,description:item.text,image:item.image ?? (item.media?.length ? item.media[0].asset+'-bag' : undefined),body:detail(key,item)})),
+    {route:key+'/',title:section.title,description:section.intro,image:socialImageFor(section),body:pageTitle(section.title,section.intro)+`<section class="wrap block">${key === 'materials' ? materialCatalog(true) : list(key,catalogs[key],2)}</section>`+band('Обговорімо ваш запит','Підготуйте деталі або зателефонуйте, щоб уточнити умови.',topicBySection[key])},
+    ...catalogs[key].filter((item) => key !== 'materials' || item.slug !== 'concrete').map((item)=>({route:key+'/'+item.slug+'/',title:item.title,description:item.text,image:socialImageFor(item),body:detail(key,item)})),
   ]),
-  {route:concreteRoute,title:'Бетон',description:concreteIntro,image:'precast/landscape-1440',body:concreteLandscape()},
-  {route:orderRoute,title:'Замовлення бетону',description:concreteProduct.text,image:concreteProduct.image,body:contacts(true)+
+  {route:concreteRoute,title:'Бетон і залізобетонні вироби',description:concreteIntro,image:socialImageFor(concreteProduct),body:concreteLandscape()},
+  {route:orderRoute,title:'Замовлення бетону',description:concreteProduct.text,image:socialImageFor(concreteProduct),body:contacts(true)+
     `<section class="wrap block gallery-section"><h2>Ілюстрації</h2><div class="gallery">${concreteProduct.gallery.map(([file,alt]) => `<a href="assets/${file}.webp">${photo(file,alt,false,false,galleryImageSizes)}</a>`).join('')}</div></section>`},
-  {route:precastRoute,title:'Залізобетонні вироби',description:concreteIntro,noindex:true,redirect:sitePath+concreteRoute+'#precast-catalog',body:pageTitle('Залізобетонні вироби',concreteIntro)+`<div class="wrap block">${button(concreteRoute+'#precast-catalog','Перейти до каталогу виробів','accent')}</div>`},
+  {route:precastRoute,title:'Залізобетонні вироби',description:'Перейти до каталогу залізобетонних виробів у розділі «Бетон».',noindex:true,redirect:sitePath+concreteRoute+'#precast-catalog',body:pageTitle('Залізобетонні вироби',concreteIntro)+`<div class="wrap block">${button(concreteRoute+'#precast-catalog','Перейти до каталогу виробів','accent')}</div>`},
   {route:'about/',title:'Про компанію',description:'Продаж сипучих матеріалів і холодного асфальту. Доставка та самовивіз.',body:pageTitle('Про компанію','«Столиця & Сервіс» продає будівельні матеріали в мішках і навалом.')+`<section class="wrap block editorial"><figure>${photo('yard','Майданчик завантаження матеріалів',true)}</figure><div><h2>Матеріали й отримання</h2><p>В асортименті — річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Фракції та фасування, вказані на упаковках, наведено в каталозі.</p><p>Перед замовленням можна обговорити потрібний обсяг, доставку на об’єкт або самовивіз.</p>${button('materials/','Переглянути матеріали','line')}</div></section>`},
   {route:'careers/',title:'Кар’єра',description:'Контакти для запитів щодо працевлаштування.',body:pageTitle('Кар’єра','Запити щодо працевлаштування можна обговорити телефоном.')+`<section class="wrap block prose"><h2>Вакансії</h2><p>Наразі на сайті немає опублікованих вакансій. Якщо хочете уточнити можливості працевлаштування, підготуйте короткий запит із вашим досвідом і напрямом роботи.</p>${button(contact('career'),'Підготувати запит','accent')}</section>`},
   {route:'contacts/',title:'Контакти',description:'Телефон Столиця & Сервіс для замовлень та консультацій. Підготуйте запит щодо матеріалів, доставки або техніки.',body:contacts()+locationSection},
-  {route:'privacy/',title:'Політика конфіденційності',description:'Як сайт працює з даними під час підготовки запиту.',body:pageTitle('Політика конфіденційності','Інформація про роботу форми й зовнішніх застосунків.')+`<section class="wrap block prose"><h2>Дані у формі</h2><p>Ім’я, телефон і деталі, які ви вводите, використовуються у вашому браузері для підготовки тексту. Форма не передає ці поля на сервер. Ви самі вирішуєте, чи копіювати текст і чи надсилати його через SMS.</p><h2>Зв’язок і хостинг</h2><p>Під час дзвінка чи надсилання SMS застосовуються умови вашого оператора або застосунку. Вебсайт розміщено на GitHub Pages. Інформацію про роботу хостингу з даними дивіться у <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">заяві GitHub про конфіденційність</a>.</p><h2>Карта й зовнішні посилання</h2><p>Коли блок карти з’являється на екрані, браузер запитує фрагменти карти в OpenStreetMap. Постачальник отримує IP-адресу та стандартні дані вебзапиту. Карта не запитує геолокацію пристрою і не передає дані з форми. Деталі наведено в <a href="https://osmfoundation.org/wiki/Privacy_Policy">політиці конфіденційності OpenStreetMap Foundation</a>. За посиланням Google Maps ви переходите на окремий сервіс Google.</p><h2>Запитання про дані</h2><p>Щодо даних, переданих під час спілкування з компанією, звертайтеся за номером ${phone()}.</p></section>`},
+  {route:'privacy/',title:'Політика конфіденційності',description:'Як сайт працює з даними під час підготовки запиту.',body:pageTitle('Політика конфіденційності','Інформація про роботу форми й зовнішніх застосунків.')+`<section class="wrap block prose"><h2>Дані у формі</h2><p>Ім’я, телефон і деталі, які ви вводите, використовуються у вашому браузері для підготовки тексту. Форма не передає ці поля на сервер. Ви самі вирішуєте, чи копіювати текст і чи надсилати його через SMS.</p><h2>Зв’язок і хостинг</h2><p>Під час дзвінка чи надсилання SMS застосовуються умови вашого оператора або застосунку. ${hostingPrivacy}</p><h2>Карта й зовнішні посилання</h2><p>Коли блок карти з’являється на екрані, браузер запитує фрагменти карти в OpenStreetMap. Постачальник отримує IP-адресу та стандартні дані вебзапиту. Карта не запитує геолокацію пристрою і не передає дані з форми. Деталі наведено в <a href="https://osmfoundation.org/wiki/Privacy_Policy">політиці конфіденційності OpenStreetMap Foundation</a>. За посиланням Google Maps ви переходите на окремий сервіс Google.</p><h2>Запитання про дані</h2><p>Щодо даних, переданих під час спілкування з компанією, звертайтеся за номером ${phone()}.</p></section>`},
   {route:'404.html',title:'Сторінку не знайдено',description:'Поверніться на головну або перегляньте каталог будівельних матеріалів.',noindex:true,body:pageTitle('Сторінку не знайдено','Перевірте адресу або перейдіть до каталогу матеріалів.')+`<div class="wrap block actions">${button('./','На головну','accent')}${button('materials/','До каталогу','line')}</div>`},
 ];
 
-for (const page of pages) {
-  const file = page.route.endsWith('.html') ? page.route : page.route+'index.html';
-  await mkdir(dirname(file), {recursive:true});
-  await writeFile(file,shell(page));
+const documents = new Map(pages.map((page) => [
+  page.route.endsWith('.html') ? page.route : page.route+'index.html', shell(page),
+]));
+if (onCloudflare) {
+  const socialFiles = siteUrl ? pages.filter(({noindex}) => !noindex).map(({image}) => socialAsset(image)) : [];
+  const assets = await prepareCloudflare(output, documents, socialFiles);
+  await writeCloudflareHeaders(output, siteUrl);
+  console.log(`Copied ${assets} public assets into ${output}/.`);
 }
-await writeFile('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter(({noindex})=>!noindex).map(({route})=>`  <url><loc>${company.url+route}</loc></url>`).join('\n')}\n</urlset>\n`);
-await writeFile('robots.txt',`User-agent: *\nAllow: /\nSitemap: ${company.url}sitemap.xml\n`);
+for (const [path, html] of documents) {
+  const file = join(output, path);
+  await mkdir(dirname(file), {recursive:true});
+  await writeFile(file,html);
+}
+if (siteUrl) {
+  const urls = pages.filter(({noindex}) => !noindex).map(({route}) =>
+    `  <url><loc>${e(new URL(route,siteUrl).href)}</loc></url>`).join('\n');
+  await writeFile(join(output,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
+}
+await writeFile(join(output,'robots.txt'),`User-agent: *\nAllow: /\n${siteUrl ? `Sitemap: ${siteUrl}sitemap.xml\n` : ''}`);
 console.log(`Built ${pages.length} pages.`);

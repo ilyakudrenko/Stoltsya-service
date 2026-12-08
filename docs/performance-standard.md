@@ -19,6 +19,8 @@ Prefer compositor-friendly transforms and opacity when they produce the approved
 - Native lazy loading prepares both Material Reveal layers before hover. Enable the reveal after the second image decodes. Prepare the process frames before selection and retain the current image while decoding.
 - Keep the approved Latin and Cyrillic Manrope and IBM Plex Sans variable WOFF2 subsets, their Unicode ranges and `font-display: swap`. Both scripts appear on the measured pages. Keep the canonical logo unchanged.
 - The shared script is deferred. Load map code and vendor assets only when the map enters the viewport. Retain readable CSS and JS sources and the build's revisioned URLs. Use hosting compression for text assets; introduce production minification only when measured savings justify a reproducible build step.
+- Keep the native page-transition opt-in in the generated head under the existing motion preference. Wrangler testing showed intermittent opt-in failures when the rule depended on the external stylesheet. Keep the animation definitions and timings in the shared CSS.
+- Verify that the [Cloudflare output](deployment.md) contains every responsive image candidate and runtime-loaded asset. Keep the platform's default ETag revalidation for HTML and fixed asset paths. Reserve immutable caching for paths that change with asset contents.
 
 ## Component lifecycle
 

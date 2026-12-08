@@ -2,10 +2,11 @@ import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
-import { company } from '../src/content.mjs';
+import { deployment } from './deployment.mjs';
 
 const root = process.cwd();
-const base = new URL(company.url).pathname;
+const { base } = deployment([]);
+const port = Number(process.env.PORT ?? 8766);
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.xml':'application/xml','.txt':'text/plain; charset=utf-8'};
 
 createServer(async (request, response) => {
@@ -22,7 +23,7 @@ createServer(async (request, response) => {
     status = 404;
   }
 
-  response.writeHead(status,{'content-type':types[extname(file)] || 'application/octet-stream'});
+  response.writeHead(status,{'content-type':types[extname(file)] || 'application/octet-stream', 'X-Robots-Tag':'noindex'});
   if (request.method === 'HEAD') response.end();
   else createReadStream(file).pipe(response);
-}).listen(8766,'127.0.0.1',()=>console.log('Preview: http://127.0.0.1:8766'+base));
+}).listen(port,'127.0.0.1',function () { console.log('Preview: http://127.0.0.1:'+this.address().port+base); });

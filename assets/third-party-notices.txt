@@ -1,0 +1,16 @@
+Сторонні ресурси сайту «Столиця & Сервіс»
+
+Шрифти Manrope та IBM Plex Sans
+Ліцензії SIL Open Font License: fonts/manrope-LICENSE.txt та fonts/ibm-plex-sans-LICENSE.txt.
+
+Іконки
+Tabler Icons: https://tabler.io/icons — MIT, icons/tabler/LICENSE.txt.
+Lucide: https://lucide.dev — ISC, icons/lucide/LICENSE.txt.
+Design Monks: https://www.iconmonks.co/ — MIT, icons/icon-monks/LICENSE.md.
+Icon Pantry / Green Pants Studio: https://iconpantry.com/license
+Іконка бетоновоза: dear_theophilus, Openclipart, CC0.
+https://openclipart.org/detail/345890/cement-truck-icon
+
+Карта
+Leaflet 1.9.4: https://leafletjs.com/ — BSD 2-Clause, vendor/leaflet/LICENSE.
+Дані карти © учасники OpenStreetMap: https://www.openstreetmap.org/copyright

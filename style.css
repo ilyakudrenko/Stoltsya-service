@@ -1002,10 +1002,6 @@ button.button:disabled,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-
   /* The existing page stays visible under the opening gate. */
   ::view-transition {
     pointer-events: none;

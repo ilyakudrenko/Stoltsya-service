@@ -15,8 +15,9 @@ node scripts/preview.mjs
 
 Open http://127.0.0.1:8766/Stoltsya-service/. Run the build again after editing templates or content and refresh the browser.
 
-- `src/content.mjs`: company contact information, canonical URL, catalog copy, product attributes and photo references.
+- `src/content.mjs`: company contact information, catalog copy, product attributes and photo references.
 - `scripts/build.mjs`: page templates, navigation, metadata, sitemap and robots.
+- `scripts/deployment.mjs`: host-specific base paths, canonical URLs, indexing and public asset selection.
 - `style.css` and `catalog.js`: shared layouts, navigation, catalog filters and inquiry flow.
 - `location-map.js`: viewport-loaded interactive location map and fallback.
 - `assets/`: supplied photographs and font files with licenses.
@@ -24,20 +25,21 @@ Open http://127.0.0.1:8766/Stoltsya-service/. Run the build again after editing 
 
 ## Deployment and checks
 
-Run the commands below from the repository root. Review the generated files, then commit and push to `main`. Repository **Settings → Pages** publishes from `main`, folder `/(root)`. For a different host or base path, update `company.url` before regenerating the pages.
+Run the commands below from the repository root. GitHub Pages still publishes the generated files from `main`, folder `/(root)`. Cloudflare builds a separate `dist/` from the same templates. Read [Deployment and technical SEO](docs/deployment.md) for the approval, preview and launch workflow.
 
 ```sh
 node scripts/build.mjs
-node --check scripts/build.mjs
-node --check scripts/preview.mjs
-node --check src/content.mjs
-node --check catalog.js
+node scripts/check-build.mjs
+node scripts/build.mjs --target=cloudflare
+node scripts/check-build.mjs --target=cloudflare
 git diff --check
 ```
 
+With Node.js 22.12+ and `npm ci`, run `npx wrangler dev --local` to preview the Cloudflare output at the local origin root. The site generator and GitHub Pages preview still run without npm packages.
+
 ## Inquiry delivery
 
-The form validates and composes a message in the visitor’s browser. Visitors send it themselves through their SMS app or copy the text and call. The form has no server-side submission, tracking, or storage. No environment variables are required.
+The form validates and composes a message in the visitor’s browser. Visitors send it themselves through their SMS app or copy the text and call. The form has no server-side submission, tracking, or storage. It uses the general company number or the dedicated concrete number according to the inquiry.
 
 Before adding direct submission or callback booking, confirm a destination inbox or CRM and the company’s retention policy. Configure a server-side endpoint on a separate service because GitHub Pages serves static files. Store provider credentials on that service, add server validation and rate limiting, restrict cross-origin requests to the site, and return success only after accepting the request. Update the privacy notice before launch of server-side submissions.
 

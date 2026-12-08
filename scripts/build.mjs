@@ -232,18 +232,15 @@ function materialCatalog(withSearch = false) {
     </div>
 ${withSearch ? '    <label class="catalog-search">Пошук матеріалів<input type="search" placeholder="Наприклад, щебінь"></label>' : ''}
   </div>
-  <div class="material-grid">${items.map((item) => {
-    const imageNote = item.media ? 'Ілюстративне зображення' : item.imageNote;
-    return `
+  <div class="material-grid">${items.map((item) => `
     <article class="material-card" data-group="${item.group}">
       ${materialCardImage(item)}
       <div class="material-body">
         <h${heading}><a class="surface-link" href="materials/${item.slug}/">${item.title}</a></h${heading}>
-        <p>${item.short}${imageNote ? `<br><small>${e(imageNote)}</small>` : ''}</p>
+        <p>${item.short}</p>
         <a class="material-quote" href="${e(productInquiry('quote',item))}" aria-label="${e(quoteLabel+': '+item.title)}">${e(quoteLabel)}</a>
       </div>
-    </article>`;
-  }).join('')}</div>
+    </article>`).join('')}</div>
   <p class="catalog-status" role="status"></p>
 </div>`;
 }

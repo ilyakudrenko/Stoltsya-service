@@ -107,7 +107,7 @@ The shared catalog uses zero-radius cards, image frames, borders, category contr
 Show the cards in this order on the homepage and the catalog page: Річковий пісок, Гіпс, Відсів, Щебінь, Керамзит, Холодний асфальт, Бетон. Filters keep the relative order of the visible cards.
 
 - The sharp, clipped 4:3 media frame supersedes the 2:1 standard. Every card uses the same media height within a grid row. Bag illustrations use white edge extensions to preserve the full packaging silhouette and proportions. Loose-material card crops retain the mound crest and texture, allowing the lower edge to run out of frame. Both states use the same white image matte and fill the frame. Position the crop individually when preparing each asset. The concrete preview extends the factory and yard to fill the 4:3 frame while retaining the entire original mixer and its branding.
-- Keep the shared Manrope title hierarchy, Muted descriptions and any image disclosure. Let cards stretch to the row height and align the inquiry links at the bottom. Keep the card’s details link and the inquiry link independently focusable.
+- Keep the shared Manrope title hierarchy and Muted descriptions. Let cards stretch to the row height and align the inquiry links at the bottom. Keep the card’s details link and the inquiry link independently focusable.
 
 ### Interaction — Industrial Shadow
 
@@ -129,7 +129,7 @@ Packaged material is the default. River sand, crushed stone, screenings, expande
 
 Use the primary thumbnail from centralized product data for catalogue cards, «Також у розділі» and other product previews. The first variant's bag illustration is primary where a material has both views. Keep loose-material hover images and technical packaging photographs in their designated roles unless a replacement is approved.
 
-Use approved supplied originals and preserve them. Publish proportionally optimized WebP derivatives. The current bag canvases are 800 × 600, loose-material card crops are 640 × 480, and full loose-material detail images are 800 × 800. Label illustrative imagery in the card and detail layout. Retain existing product photographs and packaging diagrams in the detail gallery with links to the full assets. Preserve printed branding and use controlled cropping without stretching or unauthorized replacement.
+Use approved supplied originals and preserve them. Publish proportionally optimized WebP derivatives. The current bag canvases are 800 × 600, loose-material card crops are 640 × 480, and full loose-material detail images are 800 × 800. Put illustration disclosures on the detail pages. Retain existing product photographs and packaging diagrams in the detail gallery with links to the full assets. Preserve printed branding and use controlled cropping without stretching or unauthorized replacement.
 
 ### Brand graphics — Industrial Diagonals
 

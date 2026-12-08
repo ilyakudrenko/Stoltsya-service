@@ -863,10 +863,12 @@ button.button:disabled,
     :is(.directions a,.entry-image,.editorial figure,.detail-layout figure,.gallery a) {
       overflow: hidden;
     }
-    :is(.directions a,.entry-image,.editorial figure,.detail-layout figure,.gallery a)>img {
+    .directions a img,
+    :is(.entry-image,.editorial figure,.detail-layout figure,.gallery a)>img {
       transition: transform 340ms var(--motion-ease);
     }
-    :is(.directions a:hover,.entry:hover .entry-image,.gallery a:hover)>img {
+    .directions a:hover img,
+    :is(.entry:hover .entry-image,.gallery a:hover)>img {
       transform: scale(1.025);
     }
   }

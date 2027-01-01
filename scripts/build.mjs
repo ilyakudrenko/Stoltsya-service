@@ -1,14 +1,13 @@
 import { landscapeRegions, portraitRegions, precastFamilies } from '../src/precast.mjs';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { company, companyLocations, sections, catalogs, inquiryTopics } from '../src/content.mjs';
-import { deployment, prepareCloudflare, writeCloudflareHeaders } from './deployment.mjs';
+import { deployment, prepareCloudflare, productionUrl, writeCloudflareHeaders } from './deployment.mjs';
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const e = escape;
 const {target, base:sitePath, output, canonical:siteUrl} = deployment();
-const onCloudflare = target === 'cloudflare';
 const socialAsset = (image = 'materials-overview') => `assets/${image}.webp`;
 const logo = company.logo;
 const concreteRoute = 'materials/concrete/';
@@ -481,9 +480,7 @@ const contacts = (concrete = false) => `<section class="wrap order-page" id="inq
 
 const socialImageFor = (item) =>
   item.preview?.image ?? (item.media?.length ? item.media[0].asset+'-bag' : item.image);
-const hostingPrivacy = onCloudflare
-  ? 'Вебсайт розміщено на Cloudflare. Інформацію про обробку технічних даних вебзапитів дивіться в <a href="https://www.cloudflare.com/privacypolicy/">політиці конфіденційності Cloudflare</a>.'
-  : 'Вебсайт розміщено на GitHub Pages. Інформацію про роботу хостингу з даними дивіться у <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">заяві GitHub про конфіденційність</a>.';
+const hostingPrivacy = 'Вебсайт розміщено на Cloudflare. Інформацію про обробку технічних даних вебзапитів дивіться в <a href="https://www.cloudflare.com/privacypolicy/">політиці конфіденційності Cloudflare</a>.';
 
 const pages = [
   {route:'',title:'Будівельні матеріали з доставкою',description:'Річковий пісок, щебінь, відсів, керамзит, гіпс, холодний асфальт і бетон. Доставка та самовивіз.',image:'industrial-panorama-1200',body:home},
@@ -494,7 +491,7 @@ const pages = [
   {route:concreteRoute,title:'Бетон і залізобетонні вироби',description:concreteIntro,image:socialImageFor(concreteProduct),body:concreteLandscape()},
   {route:orderRoute,title:'Замовлення бетону',description:concreteProduct.text,image:socialImageFor(concreteProduct),body:contacts(true)+
     `<section class="wrap block gallery-section"><h2>Ілюстрації</h2><div class="gallery">${concreteProduct.gallery.map(([file,alt]) => `<a href="assets/${file}.webp">${photo(file,alt,false,false,galleryImageSizes)}</a>`).join('')}</div></section>`},
-  {route:precastRoute,title:'Залізобетонні вироби',description:'Перейти до каталогу залізобетонних виробів у розділі «Бетон».',noindex:true,redirect:sitePath+concreteRoute+'#precast-catalog',body:pageTitle('Залізобетонні вироби',concreteIntro)+`<div class="wrap block">${button(concreteRoute+'#precast-catalog','Перейти до каталогу виробів','accent')}</div>`},
+  {route:precastRoute,title:'Залізобетонні вироби',description:'Перейти до каталогу залізобетонних виробів у розділі «Бетон».',noindex:true,redirect:'/'+concreteRoute+'#precast-catalog',body:pageTitle('Залізобетонні вироби',concreteIntro)+`<div class="wrap block">${button(concreteRoute+'#precast-catalog','Перейти до каталогу виробів','accent')}</div>`},
   {route:'about/',title:'Про компанію',description:'Продаж сипучих матеріалів і холодного асфальту. Доставка та самовивіз.',body:pageTitle('Про компанію','«Столиця & Сервіс» продає будівельні матеріали в мішках і навалом.')+`<section class="wrap block editorial"><figure>${photo('yard','Майданчик завантаження матеріалів',true)}</figure><div><h2>Матеріали й отримання</h2><p>В асортименті — річковий пісок, щебінь, відсів, керамзит і холодний асфальт. Фракції та фасування, вказані на упаковках, наведено в каталозі.</p><p>Перед замовленням можна обговорити потрібний обсяг, доставку на об’єкт або самовивіз.</p>${button('materials/','Переглянути матеріали','line')}</div></section>`},
   {route:'careers/',title:'Кар’єра',description:'Контакти для запитів щодо працевлаштування.',body:pageTitle('Кар’єра','Запити щодо працевлаштування можна обговорити телефоном.')+`<section class="wrap block prose"><h2>Вакансії</h2><p>Наразі на сайті немає опублікованих вакансій. Якщо хочете уточнити можливості працевлаштування, підготуйте короткий запит із вашим досвідом і напрямом роботи.</p>${button(contact('career'),'Підготувати запит','accent')}</section>`},
   {route:'contacts/',title:'Контакти',description:'Телефон Столиця & Сервіс для замовлень та консультацій. Підготуйте запит щодо матеріалів, доставки або техніки.',body:contacts()+locationSection},
@@ -502,10 +499,28 @@ const pages = [
   {route:'404.html',title:'Сторінку не знайдено',description:'Поверніться на головну або перегляньте каталог будівельних матеріалів.',noindex:true,body:pageTitle('Сторінку не знайдено','Перевірте адресу або перейдіть до каталогу матеріалів.')+`<div class="wrap block actions">${button('./','На головну','accent')}${button('materials/','До каталогу','line')}</div>`},
 ];
 
+function legacyPage({route, title, redirect}) {
+  const missing = route === '404.html';
+  const destination = new URL(missing ? '' : redirect ?? route, productionUrl);
+  const canonical = destination.origin + destination.pathname;
+  // Only the browser knows the fragment. Keep the HTML fallback out of the JS navigation.
+  const navigation = missing ? '' : `<link rel="canonical" href="${e(canonical)}">
+<script>location.replace(${JSON.stringify(canonical)} + location.search + (location.hash || ${JSON.stringify(destination.hash)}))</script>
+<noscript><meta http-equiv="refresh" content="0;url=${e(destination.href)}"></noscript>`;
+  return `<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>${e(title)} | ${e(company.name)}</title>
+${navigation}
+</head><body><h1>${e(title)}</h1><a href="${e(destination.href)}">Перейти на сайт Столиця &amp; Сервіс</a></body></html>
+`;
+}
+
+const render = target === 'github-pages' ? legacyPage : shell;
 const documents = new Map(pages.map((page) => [
-  page.route.endsWith('.html') ? page.route : page.route+'index.html', shell(page),
+  page.route.endsWith('.html') ? page.route : page.route+'index.html', render(page),
 ]));
-if (onCloudflare) {
+if (target === 'github-pages') {
+  await rm(output, {recursive:true, force:true});
+} else {
   const socialFiles = siteUrl ? pages.filter(({noindex}) => !noindex).map(({image}) => socialAsset(image)) : [];
   const assets = await prepareCloudflare(output, documents, socialFiles);
   await writeCloudflareHeaders(output, siteUrl);

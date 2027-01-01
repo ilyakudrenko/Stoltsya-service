@@ -4,8 +4,8 @@ import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { deployment } from './deployment.mjs';
 
-const root = process.cwd();
-const { base } = deployment([]);
+const { base, output } = deployment();
+const root = resolve(output);
 const port = Number(process.env.PORT ?? 8766);
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.xml':'application/xml','.txt':'text/plain; charset=utf-8'};
 

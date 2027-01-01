@@ -1,18 +1,39 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { deployment, htmlReferences } from './deployment.mjs';
+import { deployment, htmlReferences, productionUrl } from './deployment.mjs';
 
 const { target, base, output, canonical } = deployment();
-const cloudflare = target === 'cloudflare';
 const files = await readdir(output, {recursive:true});
-const htmlFiles = files.filter((file) => file.endsWith('.html') &&
-  (cloudflare || !/^(?:dist|node_modules|\.wrangler|\.git)\//.test(file)));
+const htmlFiles = files.filter((file) => file.endsWith('.html'));
 const pages = new Map(await Promise.all(htmlFiles.map(async (file) => {
   const route = file.replace(/(?:^|\/)index\.html$/, (suffix) => suffix.startsWith('/') ? '/' : '');
   return [route, await readFile(join(output,file),'utf8')];
 })));
 assert.ok(pages.has('') && pages.has('404.html'),'Missing homepage or custom 404');
+const robots = await readFile(join(output,'robots.txt'),'utf8');
+assert.equal(robots, `User-agent: *\nAllow: /\n${canonical ? `Sitemap: ${canonical}sitemap.xml\n` : ''}`);
+
+if (target === 'github-pages') {
+  assert.ok(files.every(file => file === 'robots.txt' || file.endsWith('.html') || pages.has(file+'/')),
+    'Only redirect pages, the custom 404 and robots.txt belong in GitHub Pages');
+  for (const [route, html] of pages) {
+    const missing = route === '404.html';
+    const path = route === 'materials/concrete/zbv/' ? 'materials/concrete/#precast-catalog' : route;
+    const destination = new URL(missing ? '' : path, productionUrl);
+    assert.ok(html.includes(`<a href="${destination.href}">`) && !html.includes('noindex'), route);
+    if (missing) {
+      assert.doesNotMatch(html, /<script|http-equiv="refresh"|rel="canonical"/);
+      continue;
+    }
+    assert.ok(html.includes(`<noscript><meta http-equiv="refresh" content="0;url=${destination.href}"></noscript>`), route);
+    assert.ok(html.includes(`<link rel="canonical" href="${destination.origin + destination.pathname}">`), route);
+    const targetUrl = JSON.stringify(destination.origin + destination.pathname);
+    assert.ok(html.includes(`<script>location.replace(${targetUrl} + location.search + (location.hash || ${JSON.stringify(destination.hash)}))</script>`), route);
+  }
+  console.log(`Checked ${pages.size - 1} GitHub Pages redirects and a standalone 404.`);
+  process.exit(0);
+}
 const origin = canonical ?? 'https://local.invalid/';
 const baseUrl = new URL(base, origin);
 const titles = new Set();
@@ -22,6 +43,7 @@ const resources = new Set();
 
 for (const [route, html] of pages) {
   const label = route || '/';
+  assert.doesNotMatch(html, /github\.io|workers\.dev|\/Stoltsya-service\//i, label);
   const expected = canonical && !html.includes('http-equiv="refresh"') && route !== '404.html'
     ? new URL(route,canonical).href : null;
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
@@ -57,8 +79,6 @@ for (const [route, html] of pages) {
 for (const resource of resources) {
   assert.ok((await stat(join(output, resource))).isFile(), `Missing resource: ${resource}`);
 }
-const robots = await readFile(join(output,'robots.txt'),'utf8');
-assert.equal(robots, `User-agent: *\nAllow: /\n${canonical ? `Sitemap: ${canonical}sitemap.xml\n` : ''}`);
 if (canonical) {
   const sitemap = await readFile(join(output,'sitemap.xml'),'utf8');
   const entries = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => url);
@@ -66,10 +86,8 @@ if (canonical) {
 } else {
   assert.ok(!files.includes('sitemap.xml'),'Preview must omit sitemap.xml');
 }
-if (cloudflare) {
-  const headers = await readFile(join(output,'_headers'),'utf8');
-  assert.ok(headers.includes('X-Robots-Tag: noindex'));
-  assert.equal(headers.includes('! X-Robots-Tag'),!!canonical);
-  if (canonical) assert.ok(headers.includes(`\n${canonical}*\n  ! X-Robots-Tag\n`));
-}
+const headers = await readFile(join(output,'_headers'),'utf8');
+assert.ok(headers.includes('X-Robots-Tag: noindex'));
+assert.equal(headers.includes('! X-Robots-Tag'),!!canonical);
+if (canonical) assert.ok(headers.includes(`\n${canonical}*\n  ! X-Robots-Tag\n`));
 console.log(`Checked ${pages.size} ${target} pages, ${resources.size} linked public files and ${canonicals.length} canonical URLs.`);

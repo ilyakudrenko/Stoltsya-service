@@ -1,6 +1,6 @@
 # Столиця & Сервіс
 
-Україномовний сайт будівельних матеріалів і послуг постачання. [Публічний сайт](https://ilyakudrenko.github.io/Stoltsya-service/).
+Україномовний сайт будівельних матеріалів і послуг постачання. [Публічний сайт](https://stolytsia-servis.com.ua/).
 
 See the [design system](docs/design-system.md) before changing UI components.
 
@@ -13,7 +13,7 @@ node scripts/build.mjs
 node scripts/preview.mjs
 ```
 
-Open http://127.0.0.1:8766/Stoltsya-service/. Run the build again after editing templates or content and refresh the browser.
+Open http://127.0.0.1:8766/. Run the build again after editing templates or content and refresh the browser.
 
 - `src/content.mjs`: company contact information, catalog copy, product attributes and photo references.
 - `scripts/build.mjs`: page templates, navigation, metadata, sitemap and robots.
@@ -21,27 +21,27 @@ Open http://127.0.0.1:8766/Stoltsya-service/. Run the build again after editing 
 - `style.css` and `catalog.js`: shared layouts, navigation, catalog filters and inquiry flow.
 - `location-map.js`: viewport-loaded interactive location map and fallback.
 - `assets/`: supplied photographs and font files with licenses.
-- Generated HTML, sitemap and robots files are committed because GitHub Pages serves the root directly.
+- `dist/` contains the site. `pages-redirects/` contains legacy redirects. Both are generated locally and in CI.
 
 ## Deployment and checks
 
-Run the commands below from the repository root. GitHub Pages still publishes the generated files from `main`, folder `/(root)`. Cloudflare builds a separate `dist/` from the same templates. Read [Deployment and technical SEO](docs/deployment.md) for the approval, preview and launch workflow.
+Run the commands below from the repository root. Cloudflare Workers Builds deploys `dist/` from `main` to `stoltsya-service`. GitHub Pages uses the Actions workflow in `.github/workflows/pages.yml` for redirects. Read [Deployment and technical SEO](docs/deployment.md) for the approval, preview and launch workflow.
 
 ```sh
 node scripts/build.mjs
 node scripts/check-build.mjs
-node scripts/build.mjs --target=cloudflare
-node scripts/check-build.mjs --target=cloudflare
+node scripts/build.mjs --target=github-pages
+node scripts/check-build.mjs --target=github-pages
 git diff --check
 ```
 
-With Node.js 22.12+ and `npm ci`, run `npx wrangler dev --local` to preview the Cloudflare output at the local origin root. The site generator and GitHub Pages preview still run without npm packages.
+With Node.js 22.12+ and `npm ci`, run `npx wrangler dev --local --infer-origin-from-routes=false` to test the Cloudflare headers. To preview the legacy redirects at `/Stoltsya-service/`, run `node scripts/preview.mjs --target=github-pages`. These redirects open the official domain.
 
 ## Inquiry delivery
 
 The form validates and composes a message in the visitor’s browser. Visitors send it themselves through their SMS app or copy the text and call. The form has no server-side submission, tracking, or storage. It uses the general company number or the dedicated concrete number according to the inquiry.
 
-Before adding direct submission or callback booking, confirm a destination inbox or CRM and the company’s retention policy. Configure a server-side endpoint on a separate service because GitHub Pages serves static files. Store provider credentials on that service, add server validation and rate limiting, restrict cross-origin requests to the site, and return success only after accepting the request. Update the privacy notice before launch of server-side submissions.
+Before adding direct submission or callback booking, confirm a destination inbox or CRM and the company’s retention policy. Configure a server-side endpoint on a separate service because the site uses static assets. Store provider credentials on that service, add server validation and rate limiting, restrict cross-origin requests to the site, and return success only after accepting the request. Update the privacy notice before launch of server-side submissions.
 
 ## Company information to supply
 

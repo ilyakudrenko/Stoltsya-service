@@ -1,7 +1,11 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "stolytsia-servis",
+  "name": "stoltsya-service",
   "compatibility_date": "2026-12-08",
+  "routes": [
+    { "pattern": "stolytsia-servis.com.ua", "custom_domain": true }
+  ],
+  "workers_dev": true,
   "preview_urls": true,
   "previews": {},
   "assets": {

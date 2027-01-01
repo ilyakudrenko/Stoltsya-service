@@ -2,14 +2,15 @@ import { copyFile, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promise
 import { dirname, join } from 'node:path';
 
 const pagesUrl = new URL('https://ilyakudrenko.github.io/Stoltsya-service/');
+export const productionUrl = 'https://stolytsia-servis.com.ua/';
 const cloudflare = '--target=cloudflare';
 
 export function deployment(args = process.argv.slice(2), env = process.env) {
   if (args.length > 1 || (args[0] && !['--target=github-pages', cloudflare].includes(args[0]))) {
     throw new Error('Use --target=github-pages or --target=cloudflare.');
   }
-  if (args[0] !== cloudflare) {
-    return {target:'github-pages', base:pagesUrl.pathname, output:'.', canonical:pagesUrl.href};
+  if (args[0] === '--target=github-pages') {
+    return {target:'github-pages', base:pagesUrl.pathname, output:'pages-redirects', canonical:null};
   }
 
   const config = {target:'cloudflare', base:'/', output:'dist', canonical:null};
@@ -17,15 +18,10 @@ export function deployment(args = process.argv.slice(2), env = process.env) {
   if (!['0', '1', undefined].includes(env.SITE_INDEXABLE)) throw new Error('SITE_INDEXABLE must be 0 or 1.');
   if (env.SITE_INDEXABLE !== '1') return config;
 
-  let site;
-  try { site = new URL(env.SITE_URL); } catch { /* Report a configuration error below. */ }
-  const domain = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/;
-  const reserved = /(?:^|\.)(?:workers\.dev|pages\.dev|github\.io|example\.(?:com|org|net)|example|invalid|localhost|local|test|internal)$/;
-  if (!site || !/^https:\/\/[a-z0-9.-]+\/?$/i.test(env.SITE_URL.trim()) ||
-      !domain.test(site.hostname) || reserved.test(site.hostname) || site.hostname.startsWith('www.')) {
-    throw new Error('SITE_URL must be the confirmed public HTTPS hostname at the site root (without www).');
+  if (env.SITE_URL !== productionUrl && env.SITE_URL !== productionUrl.slice(0, -1)) {
+    throw new Error(`SITE_URL must be ${productionUrl}`);
   }
-  return {...config, canonical:site.href};
+  return {...config, canonical:productionUrl};
 }
 
 // Leaflet is loaded by location-map.js. Its unused default icons are replaced

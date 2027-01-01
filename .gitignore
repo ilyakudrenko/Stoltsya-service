@@ -1,4 +1,5 @@
 /dist/
+/pages-redirects/
 /.wrangler/
 /node_modules/
 .dev.vars*

@@ -44,7 +44,7 @@ For visual regression checks, capture both versions at the same animation times 
 
 ## Release measurement
 
-The baseline is commit `405f8d7` on `ilyas-changes`. Measure the homepage, catalog, river sand, crushed stone, contacts and equipment before and after. Use a localhost static server with the GitHub Pages base path, gzip for text resources and cache disabled. Record median values from three cold Chrome 158.0.8127.108 runs at 390 × 844, DPR 2, 4× CPU slowdown, 1.6 Mbps download and 150 ms simulated latency. Read buffered FCP/LCP, CLS and long tasks, plus Resource Timing after network idle and a 650 ms settling period. Included bytes are encoded response bodies, excluding headers. This is a fixed laboratory scenario, which can include native lazy requests made near the initial viewport.
+The baseline is commit `405f8d7` on `ilyas-changes`. Measure the homepage, catalog, river sand, crushed stone, contacts and equipment before and after. Use a localhost static server with the production root path (use the original project path for historical measurements), gzip for text resources and cache disabled. Record median values from three cold Chrome 158.0.8127.108 runs at 390 × 844, DPR 2, 4× CPU slowdown, 1.6 Mbps download and 150 ms simulated latency. Read buffered FCP/LCP, CLS and long tasks, plus Resource Timing after network idle and a 650 ms settling period. Included bytes are encoded response bodies, excluding headers. This is a fixed laboratory scenario, which can include native lazy requests made near the initial viewport.
 
 Document changes to this method before comparing future figures.
 

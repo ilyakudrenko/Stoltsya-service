@@ -6,4 +6,6 @@ All future implementations must preserve the approved visual design and animatio
 
 # Deployment and SEO
 
-Read [docs/deployment.md](docs/deployment.md) before changing public routes, URL generation, assets or publishing configuration. Preserve both the GitHub Pages project path and the Cloudflare root build. Generate both from the shared templates and run `scripts/check-build.mjs` for each target. Keep `dist/` limited to rendered public files, their runtime dependencies and the applicable licenses. Preserve the production-branch indexing gate. Keep account configuration, DNS changes and publishing subject to owner approval.
+Read [docs/deployment.md](docs/deployment.md) before changing public routes, URL generation, assets or publishing configuration. The full site is served from `https://stolytsia-servis.com.ua/` by Worker `stoltsya-service`. Generate both targets from the shared route list and run `scripts/check-build.mjs` for each. Keep `dist/` limited to public files, runtime dependencies and licenses. Publish only `pages-redirects/` to GitHub Pages. Preserve the old project path and one-to-one redirects for at least a year after launch. Keep generated output out of Git.
+
+Preserve the production-branch indexing gate and preview isolation. Keep the Custom Domain and public Worker route settings in sync with the dashboard. After approved retirement of `workers.dev`, keep `workers_dev: false` and `preview_urls: true`. Obtain owner approval for account settings, DNS and production publication.
